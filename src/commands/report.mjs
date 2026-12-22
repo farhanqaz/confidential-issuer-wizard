@@ -1,0 +1,156 @@
+import { writeFileSync, existsSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { auditTransfer, auditWithdraw, fetchEvents } from "stellar-confidential-token-sdk";
+import { ROOT, REPORTS_DIR, loadDeployment, listHolderNames, loadHolder, fromStroops, short } from "../lib/config.mjs";
+import { makeClient } from "../lib/chain.mjs";
+
+/**
+ * Auditor report. Reads only public chain events and the auditor's secret key k
+ * (the same key whose public half K_aud is registered on-chain). No holder
+ * cooperation, no wallets, no proofs to generate.
+ */
+export async function buildReport(dep = loadDeployment(), client = makeClient(dep)) {
+  const k = BigInt("0x" + dep.auditorSecret);
+  const { events } = await fetchEvents(client, { startLedger: dep.startLedger });
+  events.sort((a, b) => a.ledger - b.ledger);
+
+  const names = new Map(Object.entries(dep.holders ?? {}));
+  for (const n of listHolderNames()) names.set(loadHolder(n).address, n);
+  const accounts = new Map();
+  const acct = (addr) => {
+    if (!accounts.has(addr)) accounts.set(addr, { address: addr, name: names.get(addr) ?? null, spendable: 0n, receiving: 0n });
+    return accounts.get(addr);
+  };
+  let deposited = 0n;
+  let withdrawn = 0n;
+  const rows = [];
+  const problems = [];
+
+  for (const ev of events) {
+    const row = { ledger: ev.ledger, type: ev.type, txHash: ev.txHash, amount: null, publicAmount: null };
+
+    if (ev.type === "register") {
+      acct(ev.account);
+      row.account = ev.account;
+      row.auditorId = ev.auditorId;
+    } else if (ev.type === "deposit") {
+      const a = acct(ev.to);
+      a.receiving += ev.amount;
+      deposited += ev.amount;
+      row.from = ev.from;
+      row.to = ev.to;
+      row.publicAmount = fromStroops(ev.amount);
+    } else if (ev.type === "merge") {
+      const a = acct(ev.account);
+      a.spendable += a.receiving;
+      a.receiving = 0n;
+      row.account = ev.account;
+    } else if (ev.type === "transfer") {
+      const a = auditTransfer(k, ev);
+      row.from = ev.from;
+      row.to = ev.to;
+      row.amount = fromStroops(a.amount);
+      row.channelsAgree = a.channelsAgree;
+      const sender = acct(ev.from);
+      const recipient = acct(ev.to);
+      if (!a.channelsAgree) problems.push(`ledger ${ev.ledger}: transfer channels disagree`);
+      if (sender.spendable - a.amount !== a.senderBalance) {
+        problems.push(`ledger ${ev.ledger}: sender balance checkpoint mismatch`);
+      }
+      sender.spendable = a.senderBalance;
+      recipient.receiving += a.amount;
+    } else if (ev.type === "withdraw") {
+      const w = auditWithdraw(k, ev);
+      const sender = acct(ev.from);
+      if (sender.spendable - ev.amount !== w.senderBalance) {
+        problems.push(`ledger ${ev.ledger}: withdraw balance checkpoint mismatch`);
+      }
+      sender.spendable = w.senderBalance;
+      withdrawn += ev.amount;
+      row.from = ev.from;
+      row.to = ev.to;
+      row.publicAmount = fromStroops(ev.amount);
+    } else {
+      row.note = "event not used in balance reconstruction";
+    }
+    rows.push(row);
+  }
+
+  const accountRows = [...accounts.values()]
+    .map((a) => ({
+      address: a.address,
+      name: a.name,
+      spendable: fromStroops(a.spendable),
+      receiving: fromStroops(a.receiving),
+      total: fromStroops(a.spendable + a.receiving),
+    }))
+    .sort((x, y) => (x.name ?? "~").localeCompare(y.name ?? "~"));
+
+  const confidentialTotal = [...accounts.values()].reduce((s, a) => s + a.spendable + a.receiving, 0n);
+  const netSupply = deposited - withdrawn;
+
+  return {
+    generatedAt: new Date().toISOString(),
+    network: dep.network,
+    token: dep.token,
+    allowlist: dep.allowlist,
+    verifier: dep.verifier,
+    auditorRegistry: dep.auditorRegistry,
+    auditorId: dep.auditorId,
+    explorer: dep.explorer,
+    startLedger: dep.startLedger,
+    supply: {
+      deposited: fromStroops(deposited),
+      withdrawn: fromStroops(withdrawn),
+      net: fromStroops(netSupply),
+      confidentialTotal: fromStroops(confidentialTotal),
+      invariantOk: confidentialTotal === netSupply,
+    },
+    problems,
+    accounts: accountRows,
+    events: rows,
+  };
+}
+
+export function renderMarkdown(r) {
+  const lines = [];
+  lines.push(`# Auditor report`, "");
+  lines.push(`Token \`${r.token}\` on Stellar ${r.network}, auditor id ${r.auditorId}.`);
+  lines.push(`Generated ${r.generatedAt} from ledger ${r.startLedger} onward.`, "");
+  lines.push(`**Supply check: ${r.supply.invariantOk ? "PASS" : "FAIL"}**`);
+  lines.push(`Deposited ${r.supply.deposited}, withdrawn ${r.supply.withdrawn}, net confidential ${r.supply.net}.`);
+  lines.push(`Sum of all holder balances: ${r.supply.confidentialTotal}.`, "");
+  lines.push(`## Holder balances`, "", "| holder | address | spendable | receiving | total |", "|---|---|---|---|---|");
+  for (const a of r.accounts) {
+    lines.push(`| ${a.name ?? "(external)"} | \`${short(a.address)}\` | ${a.spendable} | ${a.receiving} | ${a.total} |`);
+  }
+  lines.push("", "## Decrypted transfers", "", "| ledger | from | to | amount | tx |", "|---|---|---|---|---|");
+  for (const e of r.events.filter((e) => e.type === "transfer")) {
+    lines.push(`| ${e.ledger} | ${e.from.slice(0, 6)}… | ${e.to.slice(0, 6)}… | ${e.amount ?? "—"} | \`${e.txHash.slice(0, 16)}…\` |`);
+  }
+  lines.push("", "## Public events (what an outsider sees)", "", "| ledger | type | amount visible |", "|---|---|---|");
+  for (const e of r.events) {
+    const vis = e.publicAmount !== null ? e.publicAmount : e.type === "transfer" ? "hidden" : "—";
+    lines.push(`| ${e.ledger} | ${e.type} | ${vis} |`);
+  }
+  if (r.problems.length) {
+    lines.push("", "## Problems", "", ...r.problems.map((p) => `- ${p}`));
+  }
+  lines.push("");
+  return lines.join("\n");
+}
+
+export async function reportCmd({ format = "all", quiet = false } = {}) {
+  if (!existsSync(REPORTS_DIR)) mkdirSync(REPORTS_DIR, { recursive: true });
+  const dep = loadDeployment();
+  const report = await buildReport(dep);
+  writeFileSync(join(REPORTS_DIR, "report.json"), JSON.stringify(report, null, 2) + "\n");
+  writeFileSync(join(REPORTS_DIR, "report.md"), renderMarkdown(report));
+  if (format === "json") {
+    console.log(JSON.stringify(report, null, 2));
+  } else if (!quiet) {
+    console.log(renderMarkdown(report));
+    console.log(`\nwritten: reports/report.json, reports/report.md`);
+  }
+  return report;
+}

@@ -1,0 +1,51 @@
+⚠️  settings.dotenv_parent_resolution is not set, so .env files are loaded from parent directories. Unless explicitly set, it will default to false in the next major release. Add it to /home/dell/.config/stellar/config.toml:
+
+  +[settings]
+  +dotenv_parent_resolution = false
+
+ℹ️  Contract alias 'verifier' references CBVXXHQ3XEA7774T7O46GHNKUWFIWRZOMVUO63IWKAEXALXTJABDVVOU on network 'Test SDF Network ; September 2015'
+⚠️  settings.dotenv_parent_resolution is not set, so .env files are loaded from parent directories. Unless explicitly set, it will default to false in the next major release. Add it to /home/dell/.config/stellar/config.toml:
+
+  +[settings]
+  +dotenv_parent_resolution = false
+
+ℹ️  Contract alias 'auditor' references CBUL5WWJA5D6MJF3RQ4C766NLEEFB2UUD3A4IUV3NGGOVYBTITNL5ARB on network 'Test SDF Network ; September 2015'
+⚠️  settings.dotenv_parent_resolution is not set, so .env files are loaded from parent directories. Unless explicitly set, it will default to false in the next major release. Add it to /home/dell/.config/stellar/config.toml:
+
+  +[settings]
+  +dotenv_parent_resolution = false
+
+ℹ️  Contract alias 'confidential-factory' references CD3YT4CZQRTLMGHA2MEPH3EWEK4O32AVJDMTGAPIF3BDSBFZFQBBYSY4 on network 'Test SDF Network ; September 2015'
+⚠️  settings.dotenv_parent_resolution is not set, so .env files are loaded from parent directories. Unless explicitly set, it will default to false in the next major release. Add it to /home/dell/.config/stellar/config.toml:
+
+  +[settings]
+  +dotenv_parent_resolution = false
+
+ℹ️  Contract alias 'underlying' references CA6RVRVJTOVTHY5W3ZGUSKLCMRDTEOYJBZC5SYKPELY4P6ABQQJ5AFDX on network 'Test SDF Network ; September 2015'
+verifier=CBVXXHQ3XEA7774T7O46GHNKUWFIWRZOMVUO63IWKAEXALXTJABDVVOU auditor=CBUL5WWJA5D6MJF3RQ4C766NLEEFB2UUD3A4IUV3NGGOVYBTITNL5ARB factory=CD3YT4CZQRTLMGHA2MEPH3EWEK4O32AVJDMTGAPIF3BDSBFZFQBBYSY4 underlying=CA6RVRVJTOVTHY5W3ZGUSKLCMRDTEOYJBZC5SYKPELY4P6ABQQJ5AFDX
+allowlist=CCS2UKHSKTZE3KQBEGE7ZZ4WGWNNUMLDHKLK7M2EHBZ3PRQGXQIXCD7Q token=CANZCQDTHTRJ62W4YZCJH3DXDLNCZ3CGZOT544HKYQOHFFV4OD6CHTM3
+== auditor key
+⚠️  settings.dotenv_parent_resolution is not set, so .env files are loaded from parent directories. Unless explicitly set, it will default to false in the next major release. Add it to /home/dell/.config/stellar/config.toml:
+
+  +[settings]
+  +dotenv_parent_resolution = false
+
+⚠️  settings.dotenv_parent_resolution is not set, so .env files are loaded from parent directories. Unless explicitly set, it will default to false in the next major release. Add it to /home/dell/.config/stellar/config.toml:
+
+  +[settings]
+  +dotenv_parent_resolution = false
+
+⚠️  settings.dotenv_parent_resolution is not set, so .env files are loaded from parent directories. Unless explicitly set, it will default to false in the next major release. Add it to /home/dell/.config/stellar/config.toml:
+
+  +[settings]
+  +dotenv_parent_resolution = false
+
+ASSET=CONF:GCVTZU2GHEE4ZZOE3NBSNPZ3QJZGWIWIY4RNUSQSUG7VOS6TIGZ2ZJQT
+UNDERLYING=CA6RVRVJTOVTHY5W3ZGUSKLCMRDTEOYJBZC5SYKPELY4P6ABQQJ5AFDX
+VERIFIER=CBVXXHQ3XEA7774T7O46GHNKUWFIWRZOMVUO63IWKAEXALXTJABDVVOU
+AUDITOR=CBUL5WWJA5D6MJF3RQ4C766NLEEFB2UUD3A4IUV3NGGOVYBTITNL5ARB
+FACTORY=CD3YT4CZQRTLMGHA2MEPH3EWEK4O32AVJDMTGAPIF3BDSBFZFQBBYSY4
+ALLOWLIST=CCS2UKHSKTZE3KQBEGE7ZZ4WGWNNUMLDHKLK7M2EHBZ3PRQGXQIXCD7Q
+TOKEN=CANZCQDTHTRJ62W4YZCJH3DXDLNCZ3CGZOT544HKYQOHFFV4OD6CHTM3
+DONE
+EXIT=0

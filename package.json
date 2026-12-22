@@ -1,0 +1,21 @@
+{
+  "name": "confidential-issuer-wizard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Issuer-side wizard for OpenZeppelin Confidential Tokens on Stellar: deploy, onboard, private payroll, and an auditor report anyone can re-run.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "wizard": "node src/cli.mjs",
+    "report": "node src/cli.mjs report",
+    "status": "node src/cli.mjs status",
+    "web": "node web/server.mjs",
+    "verify": "bash scripts/verify.sh"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^14.2.0",
+    "stellar-confidential-token-sdk": "github:brozorec/stellar-confidential-token-sdk#aad17069714713bcb36fa376d0f2a87743e8e2a7"
+  }
+}

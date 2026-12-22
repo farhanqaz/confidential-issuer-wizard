@@ -1,0 +1,121 @@
+# Confidential Issuer Wizard
+
+Issuer-side tooling for [OpenZeppelin Confidential Tokens](https://docs.openzeppelin.com/stellar-contracts/tokens/confidential/confidential) on Stellar: deploy a private token in one command, onboard holders, run a private payroll, and hand an auditor a report that anyone can re-run from chain events.
+
+Built for **Stellar Hacks: Full Orbit** (December 2026). Everything here runs on **testnet** and needs no real funds.
+
+## What it does
+
+A confidential token keeps balances and transfer amounts encrypted on-chain. Each operation carries a zero-knowledge proof that the `verifier` contract checks; the contract never sees an amount. Only the holder (with their own key) and the auditor (with the auditor key) can decrypt.
+
+The OpenZeppelin v0.8.0 library gives you the contracts and a TypeScript SDK. What it does not give you is the issuer's workflow. This repo is that workflow:
+
+| Command | What it does |
+|---|---|
+| `init` | Registers an auditor key, deploys a fresh allowlist + compliant token from the factory, grants roles |
+| `holder add <name>` | Creates a keypair, funds it on testnet, allowlists it, registers the confidential account (with a real proof) |
+| `deposit <holder> <amount>` | Moves the underlying asset into the confidential pool and merges it into the spendable balance |
+| `payroll <from> --to name:amt ...` | Sends one private transfer per recipient, each with its own proof and tx hash |
+| `withdraw <holder> <amount>` | Moves funds back out to a public balance |
+| `report` | Decrypts every event with the auditor key, rebuilds balances, writes `reports/report.json` + `report.md` |
+| `status` | Shows deployment, allowlist, frozen state, registration |
+| `web` | Serves the report page at `http://localhost:4173` |
+
+## What runs right now (testnet)
+
+Deployment (all public, verifiable on [stellar.expert](https://stellar.expert/explorer/testnet)):
+
+| Piece | Address |
+|---|---|
+| Confidential token | `CABC3OUK4EVKCYEFV7XCR6MMAC24YM74KEDX57MGXARBXPBBPU3ZOOJZ` |
+| Allowlist policy | `CBD5GSCSG6QS5MQKGI3FWMLVOHBE45U4MCXSD3TSQYLEX7T4BHQ6JE2F` |
+| Verifier (shared) | `CBVXXHQ3XEA7774T7O46GHNKUWFIWRZOMVUO63IWKAEXALXTJABDVVOU` |
+| Auditor registry (shared) | `CBUL5WWJA5D6MJF3RQ4C766NLEEFB2UUD3A4IUV3NGGOVYBTITNL5ARB` |
+| Factory (shared) | `CD3YT4CZQRTLMGHA2MEPH3EWEK4O32AVJDMTGAPIF3BDSBFZFQBBYSY4` |
+| Underlying | native XLM SAC `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` |
+
+Transactions from the demo run on 22 Dec 2026:
+
+- alice registered: `a85dbfd7d2dd16a6835435fa751fda78177105e8ee6c69734e4275e9f5de115c`
+- bob registered: `dcd6e5ca942bf827c433d705aa1bd69399f7b4168e38e6c8a234d6a297215339`
+- carol registered: `f531b3388e130384e62ef4a129a22b3b67936aceb918664c821c1f285cd487c5`
+- alice deposited 100 XLM: `bf20c9315c730453f829471004cf44937f4cc0d5e07007d3c1053e6a9faf6481`
+- alice → bob 25 (amount hidden on-chain): `ec19c4a258d46716aaab1e3505c490400cf9d83179e7c80d679a5831ccfb5f73`
+- alice → carol 10 (amount hidden on-chain): `642494ab8cc14547a577c3091b2b839229e91123c56f63828097f23ea8f406ec`
+- bob withdrew 5: `67844780a036f87a19124337d66b71071265e581a64dcdaf37a9395777c22adc`
+
+What the auditor report rebuilds from those events: alice 65, bob 20, carol 10, total 95 = 100 deposited − 5 withdrawn. `npm run verify` asserts it.
+
+## How to run
+
+Requirements: Node 20+ (22 tested), and for a *fresh* deployment a `stellar` CLI 30+ identity named `admin` funded on testnet. Re-running the report needs neither.
+
+```bash
+git clone <repo> && cd stellar-confidential-wizard
+npm install
+
+# 1. Judge check: rebuild the auditor report straight from testnet events (no wallet, no admin key)
+npm run report
+npm run verify        # asserts: sum of decrypted balances == deposits - withdrawals
+
+# 2. See it as a page
+npm run web           # http://localhost:4173  (toggle Auditor view / Public view)
+
+# 3. Full demo from the existing deployment (creates fresh holders and moves funds)
+bash scripts/demo.sh
+```
+
+The deployment file `deployments/testnet.json` contains the **testnet-only demo auditor key**. That is the view key the report needs. It is not a secret for anything of value.
+
+### Fresh deployment (optional)
+
+With a funded `stellar` CLI identity `admin`:
+
+```bash
+node src/cli.mjs init --salt 9 --auditor-id 1   # deploys allowlist + token, registers our auditor key
+node src/cli.mjs holder add alice
+node src/cli.mjs holder add bob
+node src/cli.mjs holder add carol
+bash scripts/demo.sh
+```
+
+`state/` holds holder secrets and roots (testnet demo keys, gitignored). Losing a holder root means losing access to those funds; that is how confidential tokens work.
+
+## How it works
+
+```
+issuer/admin ──► init ──► factory.deploy_allowlist_and_token() ──► token + allowlist
+                              auditorRegistry.register_key(id, K_aud = k·H)
+
+holder ──► register(proof) ──► deposit (public) ──► merge
+holder ──► transfer(proof) ──► encrypted balance delta on-chain
+auditor ──► auditTransfer(k, event) ──► amounts + balance checkpoints
+```
+
+- **Balances** are Pedersen commitments; amounts are encrypted to the holder and to the auditor (`k`), so the auditor can decrypt every transfer without the holder doing anything.
+- **Proofs** are UltraHonk proofs over Noir circuits (`register`, `transfer`, `withdraw`). The circuits and verification keys are pinned to the SDK commit in `package.json`; a proof built against a different circuit version is rejected (`InvalidProof`, 3506). This is the reason the README tells you to keep the pinned SDK.
+- **The report** is a pure function of `(public chain events, auditor key)`. It walks events in ledger order, applies deposits/merges/withdraws from public fields, decrypts each transfer with `auditTransfer(k, ev)`, and checks every sender's balance checkpoint. The final invariant compares the sum of decrypted balances with deposits minus withdrawals, both public.
+- **Events** come from Soroban RPC `getEvents`, which keeps about 7 days. The report starts from the ledger recorded at deployment time, so it keeps working as long as the deployment is younger than that window. The holder state engine persists decrypted state locally for the same reason.
+
+## Repo layout
+
+```
+src/cli.mjs              command router
+src/lib/config.mjs       paths, deployment file, amount helpers
+src/lib/chain.mjs        ChainClient + circuit provers
+src/lib/holders.mjs      holder lifecycle: create, deposit, transfer, withdraw
+src/commands/            init, holder, money (deposit/payroll/withdraw), report, status
+web/                     report page + tiny server (no framework)
+scripts/demo.sh          the end-to-end story
+scripts/verify.sh        invariant check, exits non-zero on failure
+payroll.csv              example payroll batch
+```
+
+## What is not finished (honest list)
+
+- **Underlying is XLM (native SAC)** in the live demo, chosen so anyone can run it with zero setup. `init` is coded against the native SAC stub; pointing it at a custom SEP-41 issuer asset needs one extra step (trustlines), not implemented here.
+- **Clawback, freeze and spender delegation** exist in the contracts and are listed in `status`, but the wizard does not drive them yet.
+- **Single auditor id** for all holders (auditor id 1). The library supports different ids per holder; the report assumes one.
+- **View key handling**: the demo auditor key lives in `deployments/testnet.json` for reproducibility. Production would keep `k` in an HSM or the auditor's own machine.
+- **Browser proofs** are not implemented. Proof generation runs in Node (about 1-2 seconds per operation).
+- **No indexer**: state recovery relies on RPC's ~7-day event window.
