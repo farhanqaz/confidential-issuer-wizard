@@ -14,7 +14,11 @@ node src/cli.mjs payroll alice --to bob:25 --to carol:10
 echo "== 3. bob withdraws 5 back to a public balance"
 node src/cli.mjs withdraw bob 5
 
-echo "== 4. auditor rebuilds balances from chain events with the view key"
+echo "== 4. issuer compliance: freeze then unfreeze carol"
+node src/cli.mjs freeze carol
+node src/cli.mjs unfreeze carol
+
+echo "== 5. auditor rebuilds balances from chain events with the view key"
 node src/cli.mjs report
 
 echo

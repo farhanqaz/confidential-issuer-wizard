@@ -9,6 +9,7 @@
   },
   "scripts": {
     "wizard": "node src/cli.mjs",
+    "test": "node --test test/*.test.mjs",
     "report": "node src/cli.mjs report",
     "status": "node src/cli.mjs status",
     "web": "node web/server.mjs",

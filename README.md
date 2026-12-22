@@ -19,9 +19,19 @@ The OpenZeppelin v0.8.0 library gives you the contracts and a TypeScript SDK. Wh
 | `deposit <holder> <amount>` | Moves the underlying asset into the confidential pool and merges it into the spendable balance |
 | `payroll <from> --to name:amt ...` | Sends one private transfer per recipient, each with its own proof and tx hash |
 | `withdraw <holder> <amount>` | Moves funds back out to a public balance |
+| `freeze` / `unfreeze <holder>` | Issuer compliance: freeze or unfreeze a holder's account |
+| `allow` / `disallow <holder>` | Add or remove a holder from the allowlist policy |
 | `report` | Decrypts every event with the auditor key, rebuilds balances, writes `reports/report.json` + `report.md` |
 | `status` | Shows deployment, allowlist, frozen state, registration |
 | `web` | Serves the report page at `http://localhost:4173` |
+
+### Who this is for
+
+Issuers bringing real-world assets on-chain on Stellar: tokenized funds, treasuries, private credit. They need balances hidden from the public ledger, and they need a regulator or auditor to still be able to see everything. Today that means wiring an OpenZeppelin confidential token suite by hand from a CLI checklist. This wizard turns that into six commands, then produces the one artifact a compliance officer actually asks for, an auditor report that a third party can regenerate from chain events and a view key.
+
+### Why this is not just a wallet
+
+A confidential wallet shows one holder their own balance. This is the issuer's side and the auditor's side: deploy and wire the contracts, onboard and police holders, pay many people in one batch, and reconcile every balance afterwards. The report is a pure function of public chain events plus the auditor key, so a judge can verify it without holding any funds, running a wallet, or trusting our state files.
 
 ## What runs right now (testnet)
 
@@ -45,6 +55,8 @@ Transactions from the demo run on 22 Dec 2026:
 - alice → bob 25 (amount hidden on-chain): `ec19c4a258d46716aaab1e3505c490400cf9d83179e7c80d679a5831ccfb5f73`
 - alice → carol 10 (amount hidden on-chain): `642494ab8cc14547a577c3091b2b839229e91123c56f63828097f23ea8f406ec`
 - bob withdrew 5: `67844780a036f87a19124337d66b71071265e581a64dcdaf37a9395777c22adc`
+- issuer froze carol: `bdcfc4ecf4b4428cb8aa019670e588116565d586b22e8e85d76ad32737748003`
+- issuer unfroze carol: `d477d880657651c975a8cb5cd4e291648645fa5b7a8f6b0062bd7fc0ce1e1e42`
 
 What the auditor report rebuilds from those events: alice 65, bob 20, carol 10, total 95 = 100 deposited − 5 withdrawn. `npm run verify` asserts it.
 
@@ -59,6 +71,7 @@ npm install
 # 1. Judge check: rebuild the auditor report straight from testnet events (no wallet, no admin key)
 npm run report
 npm run verify        # asserts: sum of decrypted balances == deposits - withdrawals
+npm test              # offline unit tests (amount parsing, report rendering)
 
 # 2. See it as a page
 npm run web           # http://localhost:4173  (toggle Auditor view / Public view)
@@ -116,7 +129,7 @@ payroll.csv              example payroll batch
 ## What is not finished (honest list)
 
 - **Underlying is XLM (native SAC)** in the live demo, chosen so anyone can run it with zero setup. `init` is coded against the native SAC stub; pointing it at a custom SEP-41 issuer asset needs one extra step (trustlines), not implemented here.
-- **Clawback, freeze and spender delegation** exist in the contracts and are listed in `status`, but the wizard does not drive them yet.
+- **Clawback and spender delegation** exist in the contracts and are listed in `status`, but the wizard does not drive them yet. (Freeze/unfreeze and allowlist allow/disallow are wired.)
 - **Single auditor id** for all holders (auditor id 1). The library supports different ids per holder; the report assumes one.
 - **View key handling**: the demo auditor key lives in `deployments/testnet.json` for reproducibility. Production would keep `k` in an HSM or the auditor's own machine.
 - **Browser proofs** are not implemented. Proof generation runs in Node (about 1-2 seconds per operation).

@@ -1,6 +1,6 @@
 node_modules/
 state/
 reports/report.json
-reports/report.md
+reports/payroll-latest.json
 *.log
 .DS_Store

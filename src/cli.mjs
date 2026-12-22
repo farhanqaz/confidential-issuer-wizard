@@ -11,6 +11,8 @@ Usage:
   node src/cli.mjs deposit <holder> <amount>
   node src/cli.mjs payroll <from> --to <name:amount> [--to ...] [--file payroll.csv]
   node src/cli.mjs withdraw <holder> <amount>
+  node src/cli.mjs freeze|unfreeze <holder>
+  node src/cli.mjs allow|disallow <holder>
   node src/cli.mjs report [--format json|md|all]
   node src/cli.mjs status
 
@@ -63,6 +65,14 @@ async function main() {
     const { withdrawCmd } = await import("./commands/money.mjs");
     if (!sub || !rest[0]) throw new Error("Usage: withdraw <holder> <amount>");
     await withdrawCmd(sub, rest[0]);
+    return;
+  }
+  if (cmd === "freeze" || cmd === "unfreeze" || cmd === "allow" || cmd === "disallow") {
+    const { freezeCmd, allowCmd } = await import("./commands/compliance.mjs");
+    if (!sub) throw new Error(`Usage: ${cmd} <holder>`);
+    if (cmd === "freeze") await freezeCmd(sub, true);
+    else if (cmd === "unfreeze") await freezeCmd(sub, false);
+    else await allowCmd(sub, cmd === "allow");
     return;
   }
   if (cmd === "report") {

@@ -41,7 +41,14 @@ export async function payrollCmd(fromName, { to = [], file } = {}) {
     receipts.push({ to: toName, toAddress: holder.address, amount: fromStroops(amount), tx: r.hash });
     console.log(`  paid ${toName} ${fromStroops(amount)}  tx ${r.hash}`);
   }
+  const { writeFileSync, mkdirSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { REPORTS_DIR } = await import("../lib/config.mjs");
+  mkdirSync(REPORTS_DIR, { recursive: true });
+  const batch = { from: fromName, at: new Date().toISOString(), transfers: receipts };
+  writeFileSync(join(REPORTS_DIR, "payroll-latest.json"), JSON.stringify(batch, null, 2) + "\n");
   console.log(`payroll from ${fromName}: ${receipts.length} transfer(s), amounts encrypted on-chain`);
+  console.log(`receipts written: reports/payroll-latest.json`);
   return receipts;
 }
 

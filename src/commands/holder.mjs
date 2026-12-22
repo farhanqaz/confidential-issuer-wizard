@@ -1,15 +1,7 @@
-import { execFileSync } from "node:child_process";
-import { join } from "node:path";
 import { loadDeployment, saveDeployment, listHolderNames, loadHolder, short } from "../lib/config.mjs";
-import { makeClient, signerOf } from "../lib/chain.mjs";
+import { makeClient } from "../lib/chain.mjs";
+import { adminSignerOf } from "../lib/admin.mjs";
 import { createHolder } from "../lib/holders.mjs";
-
-function adminSignerOf(dep) {
-  if (process.env.CONF_ADMIN_SECRET) return signerOf(process.env.CONF_ADMIN_SECRET.trim(), dep);
-  const bin = join(process.env.HOME, ".local", "bin", "stellar");
-  const secret = execFileSync(bin, ["keys", "secret", "admin"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-  return signerOf(secret, dep);
-}
 
 export async function holderAdd(name) {
   const dep = loadDeployment();

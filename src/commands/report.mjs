@@ -70,6 +70,9 @@ export async function buildReport(dep = loadDeployment(), client = makeClient(de
       row.from = ev.from;
       row.to = ev.to;
       row.publicAmount = fromStroops(ev.amount);
+    } else if (["frozen", "unfrozen", "user_allowed", "user_disallowed", "user_blocked", "user_unblocked"].includes(ev.type)) {
+      row.account = ev.account;
+      row.note = "compliance event, balances unchanged";
     } else {
       row.note = "event not used in balance reconstruction";
     }
