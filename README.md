@@ -130,7 +130,7 @@ The auditor report needs the auditor's secret key `k`, which opens every balance
 2. A holder answers one transfer: `disclose answer alice --request requests/... --tx <hash>`. Alice proves either "I sent this payment" (D-sender) or, if the payment came in, "I received it" (D-recipient). Out comes a bundle: an UltraHonk proof, the event reference, and a ciphertext sealed under `P_R`. No key, no balance, no other transaction is in the bundle.
 3. The requester runs `disclose verify <bundle> --request ... --as regulator`. The verifier re-reads the event and the accounts' viewing keys from chain, rebuilds the public inputs itself, checks the proof against the pinned verification key, and only then decrypts the amount with `r_R`. A tampered proof fails at `verify-proof`; a bundle answered to someone else's request fails at `decrypt`.
 
-Sample run committed in this repo: the 25 XLM payroll payment from alice to bob. `npm run verify:disclosure` prints `verified true, role sender, amount 25` by re-checking everything against testnet. The demo regulator key sits in `disclosures/demo-regulator.json` so the check works on a fresh clone; it protects nothing of value.
+Sample runs committed in this repo, both about the same 25 XLM payroll payment from alice to bob: alice answers as sender, bob answers as recipient, each against its own request. `npm run verify:disclosure` re-checks both bundles against testnet, prints `verified=true amount=25` for each, and confirms that a tampered proof is rejected. The demo regulator key sits in `disclosures/demo-regulator.json` so the check works on a fresh clone; it protects nothing of value. `SECURITY.md` explains why that key and the auditor key are committed.
 
 This is what makes the product usable for a regulated issuer: full disclosure to the auditor of record, single-fact disclosure to anyone else, both without trusting the issuer or the holder.
 
@@ -145,9 +145,12 @@ src/commands/            init, holder, money (deposit/payroll/withdraw), report,
 web/                     report page + tiny server (no framework)
 scripts/demo.sh          the end-to-end story
 scripts/verify.sh        report invariant check, exits non-zero on failure
-scripts/verify-disclosure.sh  re-verifies the sample selective disclosure
-requests/                sample disclosure request (public key + nonce)
-disclosures/             sample disclosure bundle + testnet demo regulator key
+scripts/verify-disclosure.sh  re-verifies both sample disclosures and a tampered one
+requests/                sample disclosure requests (public key + nonce, one per bundle)
+disclosures/             sample bundles + testnet demo regulator key
+test/                    offline unit tests (amount parsing, report rendering)
+REFRESH.md               how to redeploy the demo so events stay inside RPC's 7-day window
+SECURITY.md              what the committed testnet demo keys are and what they cannot do
 payroll.csv              example payroll batch
 ```
 
