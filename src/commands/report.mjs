@@ -146,7 +146,18 @@ export function renderMarkdown(r) {
 export async function reportCmd({ format = "all", quiet = false } = {}) {
   if (!existsSync(REPORTS_DIR)) mkdirSync(REPORTS_DIR, { recursive: true });
   const dep = loadDeployment();
-  const report = await buildReport(dep);
+  // Testnet RPC occasionally drops a getEvents page under load; retry a few times before failing.
+  let report;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      report = await buildReport(dep);
+      break;
+    } catch (e) {
+      if (attempt >= 4) throw e;
+      console.error(`rpc error (${e.message ?? e}), retrying ${attempt}/3...`);
+      await new Promise((r) => setTimeout(r, attempt * 3000));
+    }
+  }
   writeFileSync(join(REPORTS_DIR, "report.json"), JSON.stringify(report, null, 2) + "\n");
   writeFileSync(join(REPORTS_DIR, "report.md"), renderMarkdown(report));
   if (format === "json") {
