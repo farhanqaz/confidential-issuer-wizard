@@ -1,23 +1,26 @@
-import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { writeFileSync, existsSync } from "node:fs";
+import { writeFileSync, existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { Address, xdr } from "@stellar/stellar-sdk";
 import {
   deployAllowlistAndToken, grantRole, randomScalar, auditorPublicKey, pointToBytes,
   TOKEN_ROLES,
 } from "stellar-confidential-token-sdk";
-import { NETWORKS, ROOT, ensureDirs, loadDeployment, saveDeployment } from "../lib/config.mjs";
-import { makeClient, signerOf } from "../lib/chain.mjs";
+import { NETWORKS, STATE_DIR, DEPLOYMENT_FILE, ensureDirs, saveDeployment } from "../lib/config.mjs";
+import { makeClient } from "../lib/chain.mjs";
+import { adminSignerOf } from "../lib/admin.mjs";
 
-function adminSecret() {
-  if (process.env.CONF_ADMIN_SECRET) return process.env.CONF_ADMIN_SECRET.trim();
-  const bin = join(process.env.HOME, ".local", "bin", "stellar");
-  try {
-    return execFileSync(bin, ["keys", "secret", "admin"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-  } catch {
-    throw new Error("No admin key. Set CONF_ADMIN_SECRET or create a stellar CLI identity named 'admin'.");
+/** First auditor id on the shared registry that has no key yet. */
+async function findFreeAuditorId(client, preferred) {
+  const candidates = preferred ? [preferred] : Array.from({ length: 64 }, (_, i) => i + 1);
+  for (const id of candidates) {
+    try {
+      await client.auditorKey(id);
+    } catch {
+      return id; // not registered yet
+    }
   }
+  throw new Error("No free auditor id in 1..64 on the shared auditor registry. Pass --auditor-id.");
 }
 
 /**
@@ -25,14 +28,14 @@ function adminSecret() {
  * register our own auditor key, and grant the token roles.
  * The admin identity pays the fees; everything is testnet.
  */
-export async function init({ salt = 9, auditorId = 1, name = "CONF" } = {}) {
+export async function init({ salt, auditorId, name = "CONF", force = false } = {}) {
   ensureDirs();
   const net = NETWORKS.testnet;
-  if (existsSync(join(ROOT, "deployments", "testnet.json")) && !process.env.CONF_FORCE_INIT) {
+  if (existsSync(DEPLOYMENT_FILE) && !force && !process.env.CONF_FORCE_INIT) {
     throw new Error("deployments/testnet.json already exists. Delete it or set CONF_FORCE_INIT=1 to redeploy.");
   }
 
-  const adminSigner = signerOf(adminSecret(), net);
+  const adminSigner = adminSignerOf(net);
   const admin = adminSigner.publicKey;
   const client = makeClient({
     rpcUrl: net.rpcUrl, passphrase: net.passphrase,
@@ -40,27 +43,34 @@ export async function init({ salt = 9, auditorId = 1, name = "CONF" } = {}) {
   });
 
   // 1. auditor key pair (k, K_aud = k*H): the auditor keeps k, the chain keeps K_aud.
+  // Write k to disk before anything touches the chain, so a failed run never strands it.
   const k = randomScalar();
   const point = Buffer.from(pointToBytes(auditorPublicKey(k)));
-  console.log(`registering auditor key id=${auditorId} (${point.toString("hex").slice(0, 16)}...)`);
-  await client.invoke(
-    net.auditorRegistry,
-    "register_key",
-    [xdr.ScVal.scvU32(auditorId), xdr.ScVal.scvBytes(point), new Address(admin).toScVal()],
-    adminSigner,
-  );
+  const pendingFile = join(STATE_DIR, "auditor-pending.json");
+  writeFileSync(pendingFile, JSON.stringify({ k: k.toString(16).padStart(64, "0"), point: point.toString("hex") }, null, 2) + "\n", { mode: 0o600 });
 
   // 2. allowlist + compliant token, wired to the native XLM SAC for zero-setup deposits.
-  console.log(`deploying allowlist + token from factory ${net.factory.slice(0, 8)}... salt=${salt}`);
+  const deploySalt = salt ?? randomBytes(4).readUInt32BE(0) % 0xfffffff;
+  console.log(`deploying allowlist + token from factory ${net.factory.slice(0, 8)}... salt=${deploySalt}`);
   const { policy, token } = await deployAllowlistAndToken(
     client,
     adminSigner,
     { factory: net.factory, underlying: net.nativeSac, verifier: net.verifier, auditor: net.auditorRegistry },
     { policyAdmin: admin, policyManager: admin, tokenAdmin: admin, sacPassthrough: true },
-    salt,
+    deploySalt,
   );
 
-  // 3. roles are not granted at construction; the admin must grant each one.
+  // 3. register the auditor key under an id nobody on this registry uses yet.
+  const id = await findFreeAuditorId(client, auditorId);
+  console.log(`registering auditor key id=${id} (${point.toString("hex").slice(0, 16)}...)`);
+  await client.invoke(
+    net.auditorRegistry,
+    "register_key",
+    [xdr.ScVal.scvU32(id), xdr.ScVal.scvBytes(point), new Address(admin).toScVal()],
+    adminSigner,
+  );
+
+  // 4. roles are not granted at construction; the admin must grant each one.
   for (const role of Object.values(TOKEN_ROLES)) {
     await grantRole(client, adminSigner, token, admin, role, admin);
     console.log(`granted role ${role}`);
@@ -81,16 +91,17 @@ export async function init({ salt = 9, auditorId = 1, name = "CONF" } = {}) {
     auditorRegistry: net.auditorRegistry,
     allowlist: policy,
     token,
-    auditorId,
+    auditorId: id,
     auditorPoint: point.toString("hex"),
     auditorSecret: k.toString(16).padStart(64, "0"),
     adminAddress: admin,
-    salt,
+    salt: deploySalt,
     startLedger,
     createdAt: new Date().toISOString(),
   };
   saveDeployment(dep);
-  console.log(`\ntoken      ${token}\nallowlist  ${policy}\nauditor id ${auditorId}`);
+  rmSync(pendingFile, { force: true });
+  console.log(`\ntoken      ${token}\nallowlist  ${policy}\nauditor id ${id}`);
   console.log("\nDeployment written to deployments/testnet.json (contains the TESTNET-ONLY demo auditor key).");
   return dep;
 }

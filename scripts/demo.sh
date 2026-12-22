@@ -2,8 +2,16 @@
 # The demo story, end to end. Assumes a deployment exists (see README: init).
 #   alice deposits 100 XLM -> pays bob 25 and carol 10 privately -> bob withdraws 5
 # Every step prints a transaction hash you can open on stellar.expert.
+# Note: this sends real testnet transactions and changes the balances shown in README.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+
+for h in alice bob carol; do
+  if [ ! -f "state/holders/$h.json" ]; then
+    echo "== creating holder $h"
+    node src/cli.mjs holder add "$h"
+  fi
+done
 
 echo "== 1. alice deposits 100 into the confidential pool"
 node src/cli.mjs deposit alice 100

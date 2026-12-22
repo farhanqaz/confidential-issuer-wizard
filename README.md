@@ -30,7 +30,7 @@ The OpenZeppelin v0.8.0 library gives you the contracts and a TypeScript SDK. Wh
 
 ### Who this is for
 
-Issuers bringing real-world assets on-chain on Stellar: tokenized funds, treasuries, private credit. They need balances hidden from the public ledger, and they need a regulator or auditor to still be able to see everything. Today that means wiring an OpenZeppelin confidential token suite by hand from a CLI checklist. This wizard turns that into six commands, then produces the one artifact a compliance officer actually asks for, an auditor report that a third party can regenerate from chain events and a view key.
+Issuers bringing real-world assets on-chain on Stellar: tokenized funds, treasuries, private credit. They need balances hidden from the public ledger, and they need a regulator or auditor to still be able to see everything. Today that means wiring an OpenZeppelin confidential token suite by hand from a CLI checklist. This wizard turns that into a short set of commands, then produces the one artifact a compliance officer actually asks for, an auditor report that a third party can regenerate from chain events and a view key.
 
 ### Why this is not just a wallet
 
@@ -79,10 +79,12 @@ npm test              # offline unit tests (amount parsing, report rendering)
 # 1b. Judge check: verify the sample selective disclosure (sender proves one payment to a regulator)
 npm run verify:disclosure
 
-# 2. See it as a page
-npm run web           # http://localhost:4173  (toggle Auditor view / Public view)
+# 2. See it as a page (bound to 127.0.0.1; /api/report always carries the full auditor data,
+#    the "Public view" toggle is a presentation aid for demos, not an access control)
+npm run web           # http://localhost:4173
 
-# 3. Full demo from the existing deployment (creates fresh holders and moves funds)
+# 3. Full demo from the existing deployment. Creates alice/bob/carol if state/ is empty,
+#    then sends real testnet transactions (this changes the balances shown above).
 bash scripts/demo.sh
 ```
 
@@ -115,7 +117,7 @@ auditor ──► auditTransfer(k, event) ──► amounts + balance checkpoint
 
 - **Balances** are Pedersen commitments; amounts are encrypted to the holder and to the auditor (`k`), so the auditor can decrypt every transfer without the holder doing anything.
 - **Proofs** are UltraHonk proofs over Noir circuits (`register`, `transfer`, `withdraw`). The circuits and verification keys are pinned to the SDK commit in `package.json`; a proof built against a different circuit version is rejected (`InvalidProof`, 3506). This is the reason the README tells you to keep the pinned SDK.
-- **The report** is a pure function of `(public chain events, auditor key)`. It walks events in ledger order, applies deposits/merges/withdraws from public fields, decrypts each transfer with `auditTransfer(k, ev)`, and checks every sender's balance checkpoint. The final invariant compares the sum of decrypted balances with deposits minus withdrawals, both public.
+- **The report** is a pure function of `(public chain events, auditor key)`, plus three recorded inputs: the deployment's token address, its `startLedger` (events before that ledger are not read, so a too-new value would silently drop history) and optional holder names for display. It walks events in ledger order, drops duplicate event ids, applies deposits/merges/withdraws from public fields, decrypts each transfer with `auditTransfer(k, ev)`, and checks every sender's balance checkpoint. The final invariant compares the sum of decrypted balances with deposits minus withdrawals, both public. A balance-changing event the report does not reconstruct (clawback, delegation events) is reported as a problem instead of being ignored.
 - **Events** come from Soroban RPC `getEvents`, which keeps about 7 days. The report starts from the ledger recorded at deployment time, so it keeps working as long as the deployment is younger than that window. The holder state engine persists decrypted state locally for the same reason.
 
 ## Selective disclosure: one fact, not the master key

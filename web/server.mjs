@@ -5,7 +5,7 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { extname, join, normalize } from "node:path";
+import { extname, join, normalize, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const WEB_DIR = fileURLToPath(new URL(".", import.meta.url));
@@ -31,7 +31,8 @@ const server = createServer(async (req, res) => {
     }
     const rel = url.pathname === "/" ? "/index.html" : url.pathname;
     const file = normalize(join(WEB_DIR, rel));
-    if (!file.startsWith(WEB_DIR)) {
+    const inside = relative(WEB_DIR, file);
+    if (inside.startsWith("..") || inside.includes(".." + "/") || /^([A-Za-z]:)?[\\/]/.test(inside)) {
       res.writeHead(403).end("forbidden");
       return;
     }
@@ -47,7 +48,8 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => {
+// Loopback only: the report contains auditor-decrypted balances.
+server.listen(PORT, "127.0.0.1", () => {
   console.log(`auditor report page: http://localhost:${PORT}`);
   if (!existsSync(REPORT)) console.log("note: reports/report.json does not exist yet. Run: node src/cli.mjs report");
 });

@@ -116,11 +116,12 @@ function render() {
   $("subtitle").innerHTML = `Stellar ${esc(r.network)} · token <code>${esc(shortAddr(r.token))}</code> · auditor id ${esc(r.auditorId)} · ledger ${esc(r.startLedger)}+`;
 
   const s = r.supply;
+  const clean = s.invariantOk && (!r.problems || r.problems.length === 0);
   $("cards").innerHTML = `
-    <div class="card ${s.invariantOk ? "good" : "bad"}">
+    <div class="card ${clean ? "good" : "bad"}">
       <div class="k">Supply check</div>
-      <div class="v">${s.invariantOk ? "PASS" : "FAIL"}</div>
-      <div class="d">holder balances = deposits − withdrawals</div>
+      <div class="v">${clean ? "PASS" : "FAIL"}</div>
+      <div class="d">holder balances = deposits − withdrawals${clean ? "" : " · see problems"}</div>
     </div>
     <div class="card"><div class="k">Deposited (public)</div><div class="v">${esc(s.deposited)}</div><div class="d">into the confidential pool</div></div>
     <div class="card"><div class="k">Withdrawn (public)</div><div class="v">${esc(s.withdrawn)}</div><div class="d">back to public balances</div></div>

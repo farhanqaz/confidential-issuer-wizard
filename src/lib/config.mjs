@@ -25,7 +25,7 @@ export const NETWORKS = {
 
 export function ensureDirs() {
   for (const d of [STATE_DIR, HOLDER_DIR, STORE_DIR, REPORTS_DIR, dirname(DEPLOYMENT_FILE)]) {
-    mkdirSync(d, { recursive: true });
+    mkdirSync(d, { recursive: true, mode: 0o700 });
   }
 }
 
@@ -38,7 +38,7 @@ export function loadDeployment() {
 
 export function saveDeployment(dep) {
   ensureDirs();
-  writeFileSync(DEPLOYMENT_FILE, JSON.stringify(dep, null, 2) + "\n");
+  writeFileSync(DEPLOYMENT_FILE, JSON.stringify(dep, null, 2) + "\n", { mode: 0o600 });
 }
 
 export function listHolderNames() {

@@ -5,6 +5,9 @@ on:
     branches: [master, main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   offline-checks:
     runs-on: ubuntu-latest
@@ -15,8 +18,10 @@ jobs:
           node-version: 22
       - name: Syntax check
         run: |
-          for f in $(find src web -name '*.mjs'); do node --check "$f"; done
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
+          for f in $(find src web test -name '*.mjs'); do node --check "$f"; done
+      - name: Install dependencies (lockfile, HTTPS for the pinned SDK)
+        run: |
+          git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
+          npm ci --no-audit --no-fund
       - name: Unit tests
         run: npm test

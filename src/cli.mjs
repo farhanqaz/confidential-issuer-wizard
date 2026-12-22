@@ -2,6 +2,9 @@
 // Confidential issuer wizard: deploy, onboard, private payroll, auditor report.
 import { parseArgs } from "node:util";
 
+// Holder secrets, balance openings and the demo auditor key live in files; keep them private.
+process.umask(0o077);
+
 const USAGE = `Confidential issuer wizard (Stellar + OpenZeppelin Confidential Tokens)
 
 Usage:

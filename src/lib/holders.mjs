@@ -108,19 +108,25 @@ export async function transferFrom(fromName, dep, client, toAddress, amount) {
 
 export async function withdrawFor(name, dep, client, amount) {
   const holder = loadHolder(name);
-  const client2 = client;
-  await submitMerge(client2, signerOfHolder(holder, dep), holder.address);
-  const engine = engineOf(holder, dep, client2);
-  const s = await engine.sync();
-  const acct = await client2.confidentialBalance(holder.address);
+  const acct = await client.confidentialBalance(holder.address);
+  if (!acct) throw new Error(`${name} is not registered as a confidential account`);
+  const signer = signerOfHolder(holder, dep);
+  const engine = engineOf(holder, dep, client);
+  let s = await engine.sync();
+  if (s.receiving.v !== 0n) {
+    await submitMerge(client, signer, holder.address);
+    s = await engine.sync();
+  }
+  if (amount <= 0n) throw new Error("Withdraw amount must be positive");
+  if (amount > s.spendable.v) throw new Error(`Insufficient spendable balance: have ${fromStroops(s.spendable.v)}, asked ${fromStroops(amount)}`);
   const ww = buildWithdrawWitness({
     keys: keysOf(holder, dep),
     v: s.spendable.v,
     r: s.spendable.r,
     amount,
-    kAudS: await client2.auditorKey(acct.auditorId),
+    kAudS: await client.auditorKey(acct.auditorId),
   });
   const { proof } = await provers().withdraw.prove(ww.inputs);
-  const res = await submitWithdraw(client2, signerOfHolder(holder, dep), holder.address, holder.address, amount, ww, proof);
+  const res = await submitWithdraw(client, signer, holder.address, holder.address, amount, ww, proof);
   return { hash: res.hash, amount };
 }

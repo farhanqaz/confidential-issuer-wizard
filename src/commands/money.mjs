@@ -22,21 +22,32 @@ export async function payrollCmd(fromName, { to = [], file } = {}) {
   const lines = [...to];
   if (file) {
     const { readFileSync } = await import("node:fs");
-    for (const row of readFileSync(file, "utf8").split(/\r?\n/)) {
+    const rows = readFileSync(file, "utf8").split(/\r?\n/);
+    rows.forEach((row, i) => {
       const t = row.trim();
-      if (!t || t.startsWith("#") || /^name\s*,/i.test(t)) continue;
-      const [n, a] = t.split(",").map((x) => x.trim());
-      if (n && a) lines.push(`${n}:${a}`);
-    }
+      if (!t || t.startsWith("#") || /^name\s*,\s*amount$/i.test(t)) return;
+      const cells = t.split(",").map((x) => x.trim());
+      if (cells.length !== 2 || !cells[0] || !cells[1]) {
+        throw new Error(`${file}:${i + 1}: expected "name,amount", got "${t}"`);
+      }
+      lines.push(`${cells[0]}:${cells[1]}`);
+    });
   }
   if (!lines.length) throw new Error("Nothing to pay. Use --to bob:2.5 (repeatable) or --file payroll.csv");
 
-  const receipts = [];
-  for (const line of lines) {
-    const [toName, amt] = line.split(":");
-    if (!toName || !amt) throw new Error(`Bad payroll row "${line}", expected name:amount`);
+  // Validate the whole batch before the first transaction, so a typo cannot leave it half paid.
+  const plan = lines.map((line) => {
+    const parts = line.split(":");
+    if (parts.length !== 2) throw new Error(`Bad payroll row "${line}", expected name:amount`);
+    const [toName, amt] = parts;
     const holder = loadHolder(toName);
     const amount = toStroops(amt);
+    if (amount <= 0n) throw new Error(`Bad payroll amount for ${toName}: ${amt}`);
+    return { toName, holder, amount };
+  });
+
+  const receipts = [];
+  for (const { toName, holder, amount } of plan) {
     const r = await transferFrom(fromName, dep, client, holder.address, amount);
     receipts.push({ to: toName, toAddress: holder.address, amount: fromStroops(amount), tx: r.hash });
     console.log(`  paid ${toName} ${fromStroops(amount)}  tx ${r.hash}`);

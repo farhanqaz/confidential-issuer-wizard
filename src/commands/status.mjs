@@ -17,7 +17,7 @@ export async function statusCmd() {
   console.log("\nholders:");
   for (const n of names) {
     const h = loadHolder(n);
-    const acct = await client.confidentialBalance(h.address).catch(() => null);
+    const acct = await client.confidentialBalance(h.address);
     const allowed = await isAllowed(client, dep.allowlist, h.address).catch(() => null);
     const frozen = await isFrozen(client, dep.token, h.address).catch(() => null);
     console.log(`  ${n.padEnd(10)} ${short(h.address)}  ${acct ? "registered" : "unregistered"}  allowed=${allowed}  frozen=${frozen}`);

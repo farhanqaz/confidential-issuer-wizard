@@ -1,7 +1,7 @@
 import { writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { auditTransfer, auditWithdraw, fetchEvents } from "stellar-confidential-token-sdk";
-import { ROOT, REPORTS_DIR, loadDeployment, listHolderNames, loadHolder, fromStroops, short } from "../lib/config.mjs";
+import { REPORTS_DIR, loadDeployment, listHolderNames, loadHolder, fromStroops, short } from "../lib/config.mjs";
 import { makeClient } from "../lib/chain.mjs";
 
 /**
@@ -11,8 +11,15 @@ import { makeClient } from "../lib/chain.mjs";
  */
 export async function buildReport(dep = loadDeployment(), client = makeClient(dep)) {
   const k = BigInt("0x" + dep.auditorSecret);
-  const { events } = await fetchEvents(client, { startLedger: dep.startLedger });
+  const problems = [];
+  const { events: rawEvents } = await fetchEvents(client, { startLedger: dep.startLedger });
+  // RPC pages can repeat an event; cursor is the source-independent event id.
+  const seen = new Set();
+  const events = rawEvents.filter((e) => (seen.has(e.cursor) ? false : (seen.add(e.cursor), true)));
   events.sort((a, b) => a.ledger - b.ledger);
+  if (events.length !== rawEvents.length) {
+    problems.push(`duplicate events in RPC response: ${rawEvents.length - events.length} dropped`);
+  }
 
   const names = new Map(Object.entries(dep.holders ?? {}));
   for (const n of listHolderNames()) names.set(loadHolder(n).address, n);
@@ -24,7 +31,6 @@ export async function buildReport(dep = loadDeployment(), client = makeClient(de
   let deposited = 0n;
   let withdrawn = 0n;
   const rows = [];
-  const problems = [];
 
   for (const ev of events) {
     const row = { ledger: ev.ledger, type: ev.type, txHash: ev.txHash, amount: null, publicAmount: null };
@@ -73,6 +79,9 @@ export async function buildReport(dep = loadDeployment(), client = makeClient(de
     } else if (["frozen", "unfrozen", "user_allowed", "user_disallowed", "user_blocked", "user_unblocked"].includes(ev.type)) {
       row.account = ev.account;
       row.note = "compliance event, balances unchanged";
+    } else if (["clawback", "set_spender", "spender_transfer", "revoke_spender"].includes(ev.type)) {
+      row.note = "balance-changing event not reconstructed by this report";
+      problems.push(`ledger ${ev.ledger}: ${ev.type} is not folded into the balances; this report only handles register/deposit/merge/transfer/withdraw`);
     } else {
       row.note = "event not used in balance reconstruction";
     }
@@ -108,6 +117,7 @@ export async function buildReport(dep = loadDeployment(), client = makeClient(de
       net: fromStroops(netSupply),
       confidentialTotal: fromStroops(confidentialTotal),
       invariantOk: confidentialTotal === netSupply,
+      ok: confidentialTotal === netSupply && problems.length === 0,
     },
     problems,
     accounts: accountRows,
@@ -120,7 +130,8 @@ export function renderMarkdown(r) {
   lines.push(`# Auditor report`, "");
   lines.push(`Token \`${r.token}\` on Stellar ${r.network}, auditor id ${r.auditorId}.`);
   lines.push(`Generated ${r.generatedAt} from ledger ${r.startLedger} onward.`, "");
-  lines.push(`**Supply check: ${r.supply.invariantOk ? "PASS" : "FAIL"}**`);
+  const clean = r.supply.invariantOk && r.problems.length === 0;
+  lines.push(`**Supply check: ${clean ? "PASS" : "FAIL"}**${r.supply.invariantOk && r.problems.length ? " (balances add up, but the report flagged problems below)" : ""}`);
   lines.push(`Deposited ${r.supply.deposited}, withdrawn ${r.supply.withdrawn}, net confidential ${r.supply.net}.`);
   lines.push(`Sum of all holder balances: ${r.supply.confidentialTotal}.`, "");
   lines.push(`## Holder balances`, "", "| holder | address | spendable | receiving | total |", "|---|---|---|---|---|");
@@ -146,15 +157,17 @@ export function renderMarkdown(r) {
 export async function reportCmd({ format = "all", quiet = false } = {}) {
   if (!existsSync(REPORTS_DIR)) mkdirSync(REPORTS_DIR, { recursive: true });
   const dep = loadDeployment();
-  // Testnet RPC occasionally drops a getEvents page under load; retry a few times before failing.
+  // Testnet RPC occasionally drops a getEvents page under load; retry only network-ish errors.
+  const transient = /fetch|network|timeout|ECONN|socket|503|502|504|429|rpc/i;
   let report;
   for (let attempt = 1; ; attempt++) {
     try {
       report = await buildReport(dep);
       break;
     } catch (e) {
-      if (attempt >= 4) throw e;
-      console.error(`rpc error (${e.message ?? e}), retrying ${attempt}/3...`);
+      const msg = String(e?.message ?? e);
+      if (attempt >= 3 || !transient.test(msg)) throw e;
+      console.error(`rpc error (${msg}), retrying ${attempt}/2...`);
       await new Promise((r) => setTimeout(r, attempt * 3000));
     }
   }
