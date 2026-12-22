@@ -4,6 +4,8 @@ Issuer-side tooling for [OpenZeppelin Confidential Tokens](https://docs.openzepp
 
 Built for **Stellar Hacks: Full Orbit** (December 2026). Everything here runs on **testnet** and needs no real funds.
 
+![Auditor report page](docs/report.png)
+
 ## What it does
 
 A confidential token keeps balances and transfer amounts encrypted on-chain. Each operation carries a zero-knowledge proof that the `verifier` contract checks; the contract never sees an amount. Only the holder (with their own key) and the auditor (with the auditor key) can decrypt.
