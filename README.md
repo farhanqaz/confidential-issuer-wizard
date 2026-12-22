@@ -21,6 +21,9 @@ The OpenZeppelin v0.8.0 library gives you the contracts and a TypeScript SDK. Wh
 | `withdraw <holder> <amount>` | Moves funds back out to a public balance |
 | `freeze` / `unfreeze <holder>` | Issuer compliance: freeze or unfreeze a holder's account |
 | `allow` / `disallow <holder>` | Add or remove a holder from the allowlist policy |
+| `disclose request <name>` | A third party (regulator, tax desk) mints a request: a public key and a nonce |
+| `disclose answer <holder> --request f --tx h` | Holder proves one transfer's amount to that requester, sender or recipient side |
+| `disclose verify <bundle> --request f --as n` | Requester verifies the proof against chain state and reads the amount |
 | `report` | Decrypts every event with the auditor key, rebuilds balances, writes `reports/report.json` + `report.md` |
 | `status` | Shows deployment, allowlist, frozen state, registration |
 | `web` | Serves the report page at `http://localhost:4173` |
@@ -73,6 +76,9 @@ npm run report
 npm run verify        # asserts: sum of decrypted balances == deposits - withdrawals
 npm test              # offline unit tests (amount parsing, report rendering)
 
+# 1b. Judge check: verify the sample selective disclosure (sender proves one payment to a regulator)
+npm run verify:disclosure
+
 # 2. See it as a page
 npm run web           # http://localhost:4173  (toggle Auditor view / Public view)
 
@@ -112,6 +118,20 @@ auditor ──► auditTransfer(k, event) ──► amounts + balance checkpoint
 - **The report** is a pure function of `(public chain events, auditor key)`. It walks events in ledger order, applies deposits/merges/withdraws from public fields, decrypts each transfer with `auditTransfer(k, ev)`, and checks every sender's balance checkpoint. The final invariant compares the sum of decrypted balances with deposits minus withdrawals, both public.
 - **Events** come from Soroban RPC `getEvents`, which keeps about 7 days. The report starts from the ledger recorded at deployment time, so it keeps working as long as the deployment is younger than that window. The holder state engine persists decrypted state locally for the same reason.
 
+## Selective disclosure: one fact, not the master key
+
+The auditor report needs the auditor's secret key `k`, which opens every balance. That is the right tool for the regulator of record, and the wrong tool for everyone else. A counterparty, an exchange doing KYC on one payment, or a tax desk asking about a single invoice should learn one amount, not the whole book.
+
+`disclose` gives them that. It is an off-chain protocol built on the two disclosure circuits shipped in the SDK:
+
+1. The requester runs `disclose request regulator`. It generates a Grumpkin keypair `(r_R, P_R)` and a fresh nonce `nu`, and writes a tiny JSON with only `(P_R, nu)` plus an id. The secret `r_R` stays in `state/disclosers/`.
+2. A holder answers one transfer: `disclose answer alice --request requests/... --tx <hash>`. Alice proves either "I sent this payment" (D-sender) or, if the payment came in, "I received it" (D-recipient). Out comes a bundle: an UltraHonk proof, the event reference, and a ciphertext sealed under `P_R`. No key, no balance, no other transaction is in the bundle.
+3. The requester runs `disclose verify <bundle> --request ... --as regulator`. The verifier re-reads the event and the accounts' viewing keys from chain, rebuilds the public inputs itself, checks the proof against the pinned verification key, and only then decrypts the amount with `r_R`. A tampered proof fails at `verify-proof`; a bundle answered to someone else's request fails at `decrypt`.
+
+Sample run committed in this repo: the 25 XLM payroll payment from alice to bob. `npm run verify:disclosure` prints `verified true, role sender, amount 25` by re-checking everything against testnet. The demo regulator key sits in `disclosures/demo-regulator.json` so the check works on a fresh clone; it protects nothing of value.
+
+This is what makes the product usable for a regulated issuer: full disclosure to the auditor of record, single-fact disclosure to anyone else, both without trusting the issuer or the holder.
+
 ## Repo layout
 
 ```
@@ -122,7 +142,10 @@ src/lib/holders.mjs      holder lifecycle: create, deposit, transfer, withdraw
 src/commands/            init, holder, money (deposit/payroll/withdraw), report, status
 web/                     report page + tiny server (no framework)
 scripts/demo.sh          the end-to-end story
-scripts/verify.sh        invariant check, exits non-zero on failure
+scripts/verify.sh        report invariant check, exits non-zero on failure
+scripts/verify-disclosure.sh  re-verifies the sample selective disclosure
+requests/                sample disclosure request (public key + nonce)
+disclosures/             sample disclosure bundle + testnet demo regulator key
 payroll.csv              example payroll batch
 ```
 
@@ -133,4 +156,5 @@ payroll.csv              example payroll batch
 - **Single auditor id** for all holders (auditor id 1). The library supports different ids per holder; the report assumes one.
 - **View key handling**: the demo auditor key lives in `deployments/testnet.json` for reproducibility. Production would keep `k` in an HSM or the auditor's own machine.
 - **Browser proofs** are not implemented. Proof generation runs in Node (about 1-2 seconds per operation).
+- **Disclosure scope**: only the two presentation proofs (one transfer, sender or recipient side) are wired. D-auditor, D-balance (prove a balance above a threshold) and aggregate disclosures are specified upstream but not implemented in the SDK we depend on, so they are not here either. Disclosure covers `Transfer` events; a `SpenderTransfer` is disclosable only by the spender.
 - **No indexer**: state recovery relies on RPC's ~7-day event window.

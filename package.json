@@ -13,7 +13,8 @@
     "report": "node src/cli.mjs report",
     "status": "node src/cli.mjs status",
     "web": "node web/server.mjs",
-    "verify": "bash scripts/verify.sh"
+    "verify": "bash scripts/verify.sh",
+    "verify:disclosure": "bash scripts/verify-disclosure.sh"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^14.2.0",

@@ -8,7 +8,7 @@ Confidential Issuer Wizard
 
 ## Tagline
 
-Deploy a private token, pay your team, hand the auditor a report they can verify.
+Deploy a private token, pay your team privately, and prove one payment to a regulator without handing over the master key.
 
 ## Description
 
@@ -25,7 +25,9 @@ This is the issuer side. Six commands:
 
 The report is the piece nobody else ships. It reads only public chain events and the auditor's secret key, decrypts every transfer, rebuilds each holder's balance, checks every sender checkpoint, and asserts the invariant that the sum of decrypted balances equals deposits minus withdrawals. The included web page shows two views of the same data: what the auditor sees and what the public sees.
 
-Everything is live on testnet. Token CABC3OUK4EVKCYEFV7XCR6MMAC24YM74KEDX57MGXARBXPBBPU3ZOOJZ, with alice depositing 100 XLM, paying bob 25 and carol 10 privately, bob withdrawing 5, and the issuer freezing and unfreezing carol. Transaction hashes are in the README. `npm run report` and `npm run verify` reproduce the auditor's numbers straight from testnet, no wallet or admin key needed.
+Then selective disclosure, the part that matters for anyone who is not the auditor of record. A regulator generates a request (a public key and a nonce). A holder answers about one transfer and gets back a bundle: a zero-knowledge proof, the event reference, and a ciphertext sealed under the regulator's key. The regulator verifies it against chain state and reads one amount. No auditor key, no balance, no other transaction. Tampered proofs and wrong-request bundles are rejected. Both sender-side and recipient-side proofs work, all on the same testnet deployment.
+
+Everything is live on testnet. Token CABC3OUK4EVKCYEFV7XCR6MMAC24YM74KEDX57MGXARBXPBBPU3ZOOJZ, with alice depositing 100 XLM, paying bob 25 and carol 10 privately, bob withdrawing 5, and the issuer freezing and unfreezing carol. Transaction hashes are in the README, plus a committed sample disclosure bundle for the 25 XLM payment. `npm run verify`, `npm run verify:disclosure` and `npm test` reproduce every claim from a fresh clone, no wallet or admin key needed.
 
 ## Track
 

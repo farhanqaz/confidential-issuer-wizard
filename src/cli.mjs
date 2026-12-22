@@ -13,6 +13,9 @@ Usage:
   node src/cli.mjs withdraw <holder> <amount>
   node src/cli.mjs freeze|unfreeze <holder>
   node src/cli.mjs allow|disallow <holder>
+  node src/cli.mjs disclose request <name>
+  node src/cli.mjs disclose answer <holder> --request <file> --tx <hash>
+  node src/cli.mjs disclose verify <bundle.json> --request <file> --as <name>
   node src/cli.mjs report [--format json|md|all]
   node src/cli.mjs status
 
@@ -74,6 +77,31 @@ async function main() {
     else if (cmd === "unfreeze") await freezeCmd(sub, false);
     else await allowCmd(sub, cmd === "allow");
     return;
+  }
+  if (cmd === "disclose") {
+    const mod = await import("./commands/disclose.mjs");
+    if (sub === "request") {
+      if (!rest[0]) throw new Error("Usage: disclose request <name>");
+      await mod.requestCmd(rest[0]);
+      return;
+    }
+    if (sub === "answer") {
+      const { values, positionals } = parseArgs({ args: rest, options: { request: { type: "string" }, tx: { type: "string" } }, allowPositionals: true });
+      if (!positionals[0] || !values.request || !values.tx) throw new Error("Usage: disclose answer <holder> --request <file> --tx <hash>");
+      await mod.answerCmd(positionals[0], { request: values.request, tx: values.tx });
+      return;
+    }
+    if (sub === "verify") {
+      const { values, positionals } = parseArgs({
+        args: rest,
+        options: { request: { type: "string" }, as: { type: "string" }, json: { type: "boolean", default: false } },
+        allowPositionals: true,
+      });
+      if (!positionals[0] || !values.request || !values.as) throw new Error("Usage: disclose verify <bundle.json> --request <file> --as <name>");
+      await mod.verifyCmd(positionals[0], { request: values.request, as: values.as, json: values.json });
+      return;
+    }
+    throw new Error("Usage: disclose request <name> | disclose answer <holder> --request <file> --tx <hash> | disclose verify <bundle> --request <file> --as <name>");
   }
   if (cmd === "report") {
     const { values } = parseArgs({ args: [sub, ...rest].filter(Boolean), options: { format: { type: "string", default: "all" } } });
