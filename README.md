@@ -151,6 +151,16 @@ disclosures/             sample disclosure bundle + testnet demo regulator key
 payroll.csv              example payroll batch
 ```
 
+## Third-party code and licenses
+
+This project is MIT licensed (see `LICENSE`). It stands on:
+
+- OpenZeppelin `stellar-contracts` v0.8.0 (MIT): the confidential token, verifier, auditor registry, allowlist policy and factory contracts deployed on testnet. Not vendored; addresses are recorded in `deployments/testnet.json`.
+- `stellar-confidential-token-sdk` (MIT), pinned to commit `aad17067` by brozorec: TypeScript client, witness builders, UltraHonk provers, auditor decryption and the disclosure circuits used here.
+- `@stellar/stellar-sdk`, `@aztec/bb.js` 0.87.0, `@noir-lang/noir_js` (MIT / Apache-2.0): transaction building, proving backend and circuit execution.
+
+Everything under `src/`, `web/` and `scripts/` was written for this hackathon during the submission period (20-22 December 2026). The demo keys committed for reproducibility are described in `SECURITY.md`.
+
 ## What is not finished (honest list)
 
 - **Underlying is XLM (native SAC)** in the live demo, chosen so anyone can run it with zero setup. `init` is coded against the native SAC stub; pointing it at a custom SEP-41 issuer asset needs one extra step (trustlines), not implemented here.
