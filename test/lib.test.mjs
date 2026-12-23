@@ -68,3 +68,22 @@ test("renderMarkdown fails loudly when the invariant breaks", () => {
 test("fixture invariant holds arithmetically", () => {
   assert.equal(BigInt(fixture.supply.deposited) - BigInt(fixture.supply.withdrawn), BigInt(fixture.supply.confidentialTotal));
 });
+
+test("event snapshot codec round-trips bigints and nested points", async () => {
+  const { encodeSnapshot, decodeSnapshot } = await import("../src/lib/events.mjs");
+  const sample = {
+    token: "CABC",
+    startLedger: 1,
+    capturedAt: "2026-12-22T00:00:00.000Z",
+    events: [
+      { cursor: "1-aa-0-0", ledger: 1, type: "transfer", amount: 250000000n, sigma: 123n, rE: { x: 456n, y: 789n } },
+      { cursor: "2-bb-0-0", ledger: 2, type: "deposit", amount: 7n },
+    ],
+  };
+  const back = decodeSnapshot(encodeSnapshot(sample));
+  assert.deepEqual(back, sample);
+  assert.equal(typeof back.events[0].amount, "bigint");
+  assert.equal(typeof back.events[0].rE.x, "bigint");
+  // a plain object that happens to have a $big key is left alone
+  assert.deepEqual(decodeSnapshot(JSON.stringify({ a: 1 })).a, 1);
+});

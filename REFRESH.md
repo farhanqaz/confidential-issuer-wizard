@@ -2,6 +2,8 @@
 
 Soroban RPC `getEvents` keeps about 7 days of history. The demo was deployed on 22 December 2026. If a judge runs `npm run verify` after roughly 29 December, the early events (register, deposit) may have aged out and the report will come up short. Refresh the deployment on 27 or 28 December so every event is fresh at judging time.
 
+The auditor report survives this: it falls back to the committed `snapshot/events.json`. Selective-disclosure verification and state sync do not, so commit a fresh `snapshot/events.json` after the refresh (any `npm run report` does it) and keep the new disclosure bundles inside the window.
+
 Run from the repo root with a funded `stellar` CLI identity named `admin` and the project's `state/` directory present (holder keys live there; back it up first).
 
 ```bash

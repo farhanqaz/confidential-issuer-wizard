@@ -118,7 +118,7 @@ auditor ──► auditTransfer(k, event) ──► amounts + balance checkpoint
 - **Balances** are Pedersen commitments; amounts are encrypted to the holder and to the auditor (`k`), so the auditor can decrypt every transfer without the holder doing anything.
 - **Proofs** are UltraHonk proofs over Noir circuits (`register`, `transfer`, `withdraw`). The circuits and verification keys are pinned to the SDK commit in `package.json`; a proof built against a different circuit version is rejected (`InvalidProof`, 3506). This is the reason the README tells you to keep the pinned SDK.
 - **The report** is a pure function of `(public chain events, auditor key)`, plus three recorded inputs: the deployment's token address, its `startLedger` (events before that ledger are not read, so a too-new value would silently drop history) and optional holder names for display. It walks events in ledger order, drops duplicate event ids, applies deposits/merges/withdraws from public fields, decrypts each transfer with `auditTransfer(k, ev)`, and checks every sender's balance checkpoint. The final invariant compares the sum of decrypted balances with deposits minus withdrawals, both public. A balance-changing event the report does not reconstruct (clawback, delegation events) is reported as a problem instead of being ignored.
-- **Events** come from Soroban RPC `getEvents`, which keeps about 7 days. The report starts from the ledger recorded at deployment time, so it keeps working as long as the deployment is younger than that window. The holder state engine persists decrypted state locally for the same reason.
+- **Events** come from Soroban RPC `getEvents`, which keeps about 7 days. Each report run also merges in the committed `snapshot/events.json` (decoded events captured while they were still served) for any id the RPC has aged out, and prints how many events came from each source. Every snapshot event carries its tx hash, so it can be checked on stellar.expert by hand. Two things still need live events and therefore a recent deployment: selective-disclosure verification (the SDK resolves the event from RPC itself) and holder state sync. `REFRESH.md` covers redeploying close to the deadline.
 
 ## Selective disclosure: one fact, not the master key
 
@@ -148,6 +148,7 @@ scripts/verify.sh        report invariant check, exits non-zero on failure
 scripts/verify-disclosure.sh  re-verifies both sample disclosures and a tampered one
 requests/                sample disclosure requests (public key + nonce, one per bundle)
 disclosures/             sample bundles + testnet demo regulator key
+snapshot/events.json     committed event snapshot the report falls back to after RPC expiry
 test/                    offline unit tests (amount parsing, report rendering)
 REFRESH.md               how to redeploy the demo so events stay inside RPC's 7-day window
 SECURITY.md              what the committed testnet demo keys are and what they cannot do
@@ -172,4 +173,4 @@ Everything under `src/`, `web/` and `scripts/` was written for this hackathon du
 - **View key handling**: the demo auditor key lives in `deployments/testnet.json` for reproducibility. Production would keep `k` in an HSM or the auditor's own machine.
 - **Browser proofs** are not implemented. Proof generation runs in Node (about 1-2 seconds per operation).
 - **Disclosure scope**: only the two presentation proofs (one transfer, sender or recipient side) are wired. D-auditor, D-balance (prove a balance above a threshold) and aggregate disclosures are specified upstream but not implemented in the SDK we depend on, so they are not here either. Disclosure covers `Transfer` events; a `SpenderTransfer` is disclosable only by the spender.
-- **No indexer**: state recovery relies on RPC's ~7-day event window.
+- **No indexer**: live reads still depend on RPC's ~7-day event window. The report falls back to the committed event snapshot after expiry; disclosure verification and state sync do not, and rely on the deployment being recent at judging time.

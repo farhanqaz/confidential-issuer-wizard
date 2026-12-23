@@ -1,8 +1,9 @@
 import { writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { auditTransfer, auditWithdraw, fetchEvents } from "stellar-confidential-token-sdk";
-import { REPORTS_DIR, loadDeployment, listHolderNames, loadHolder, fromStroops, short } from "../lib/config.mjs";
+import { ROOT, REPORTS_DIR, loadDeployment, listHolderNames, loadHolder, fromStroops, short } from "../lib/config.mjs";
 import { makeClient } from "../lib/chain.mjs";
+import { mergeEvents, saveSnapshot } from "../lib/events.mjs";
 
 /**
  * Auditor report. Reads only public chain events and the auditor's secret key k
@@ -15,11 +16,13 @@ export async function buildReport(dep = loadDeployment(), client = makeClient(de
   const { events: rawEvents } = await fetchEvents(client, { startLedger: dep.startLedger });
   // RPC pages can repeat an event; cursor is the source-independent event id.
   const seen = new Set();
-  const events = rawEvents.filter((e) => (seen.has(e.cursor) ? false : (seen.add(e.cursor), true)));
-  events.sort((a, b) => a.ledger - b.ledger);
-  if (events.length !== rawEvents.length) {
-    problems.push(`duplicate events in RPC response: ${rawEvents.length - events.length} dropped`);
+  const liveEvents = rawEvents.filter((e) => (seen.has(e.cursor) ? false : (seen.add(e.cursor), true)));
+  if (liveEvents.length !== rawEvents.length) {
+    problems.push(`duplicate events in RPC response: ${rawEvents.length - liveEvents.length} dropped`);
   }
+  // Live events win; the committed snapshot fills ids that aged out of the RPC window.
+  const { events, sources } = mergeEvents(dep, liveEvents);
+  if (events.length > 0) saveSnapshot(dep, events);
 
   const names = new Map(Object.entries(dep.holders ?? {}));
   for (const n of listHolderNames()) names.set(loadHolder(n).address, n);
@@ -111,6 +114,7 @@ export async function buildReport(dep = loadDeployment(), client = makeClient(de
     auditorId: dep.auditorId,
     explorer: dep.explorer,
     startLedger: dep.startLedger,
+    sources,
     supply: {
       deposited: fromStroops(deposited),
       withdrawn: fromStroops(withdrawn),
@@ -129,7 +133,11 @@ export function renderMarkdown(r) {
   const lines = [];
   lines.push(`# Auditor report`, "");
   lines.push(`Token \`${r.token}\` on Stellar ${r.network}, auditor id ${r.auditorId}.`);
-  lines.push(`Generated ${r.generatedAt} from ledger ${r.startLedger} onward.`, "");
+  lines.push(`Generated ${r.generatedAt} from ledger ${r.startLedger} onward.`);
+  if (r.sources) {
+    lines.push(`Events: ${r.sources.live} from the RPC, ${r.sources.snapshot} from the committed snapshot (captured ${r.sources.snapshotCapturedAt ?? "n/a"}).`);
+  }
+  lines.push("");
   const clean = r.supply.invariantOk && r.problems.length === 0;
   lines.push(`**Supply check: ${clean ? "PASS" : "FAIL"}**${r.supply.invariantOk && r.problems.length ? " (balances add up, but the report flagged problems below)" : ""}`);
   lines.push(`Deposited ${r.supply.deposited}, withdrawn ${r.supply.withdrawn}, net confidential ${r.supply.net}.`);
