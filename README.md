@@ -6,8 +6,6 @@ Built for **Stellar Hacks: Full Orbit** (December 2026). Everything here runs on
 
 Live report page: https://farhanqaz.github.io/confidential-issuer-wizard/ (static copy built from `docs/`, updated after every report run)
 
-Walkthrough video (47s, silent captions, `docs/demo.mp4`): payroll commands with real tx hashes, the report page, the selective-disclosure checks, and the verify output.
-
 ![Auditor report page](docs/report.png)
 
 ## What it does
