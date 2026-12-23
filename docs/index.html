@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confidential issuer report</title>
+<style>
+  :root {
+    --bg: #fbfbfa; --panel: #ffffff; --ink: #1a1a19; --muted: #6b6b66; --line: #e6e4df;
+    --accent: #1f6f5c; --accent-soft: #e7f2ee; --warn: #b4532a; --warn-soft: #fbeee7;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #121312; --panel: #1a1b1a; --ink: #eceae4; --muted: #9a9a93; --line: #2a2b29;
+            --accent: #6fd3b4; --accent-soft: #17302a; --warn: #f0a07c; --warn-soft: #33211a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 64px; }
+  header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 13px; }
+  code, .mono { font-family: var(--mono); font-size: 12.5px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); background: var(--panel); }
+  .pill.on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .card .k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .card .v { font-family: var(--mono); font-size: 22px; margin-top: 4px; }
+  .card .d { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .card.good { border-color: var(--accent); background: var(--accent-soft); }
+  .card.bad { border-color: var(--warn); background: var(--warn-soft); }
+  .grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 20px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  td.num { font-family: var(--mono); text-align: right; }
+  .hidden-amt { color: var(--muted); font-style: italic; font-family: var(--sans); }
+  .toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--bg); }
+  .toggle button { border: 0; background: transparent; padding: 7px 14px; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; }
+  .toggle button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .kv { display: grid; grid-template-columns: 110px 1fr; gap: 6px 12px; font-size: 13px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; word-break: break-all; font-family: var(--mono); font-size: 12.5px; }
+  .note { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+  .badge { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-family: var(--mono); }
+  .badge.pub { background: var(--warn-soft); color: var(--warn); }
+  .empty { color: var(--muted); font-size: 13.5px; }
+  footer { color: var(--muted); font-size: 12px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Confidential issuer report</h1>
+      <div class="sub" id="subtitle">loading…</div>
+    </div>
+    <div class="toggle" role="group" aria-label="Point of view">
+      <button id="btn-auditor" aria-pressed="true">Auditor view</button>
+      <button id="btn-public" aria-pressed="false">Public view</button>
+    </div>
+  </header>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="grid">
+    <div>
+      <section>
+        <h2>Holder balances</h2>
+        <div id="balances"></div>
+        <p class="note" id="balance-note"></p>
+      </section>
+      <section>
+        <h2>Transfer ledger</h2>
+        <div id="transfers"></div>
+      </section>
+    </div>
+    <div>
+      <section>
+        <h2>Deployment</h2>
+        <dl class="kv" id="deployment"></dl>
+      </section>
+      <section>
+        <h2>What the public sees</h2>
+        <div id="publicevents"></div>
+        <p class="note">Deposits and withdrawals are public by design. Transfer amounts are ciphertexts on-chain; only the holder and the auditor can open them.</p>
+      </section>
+    </div>
+  </div>
+  <footer id="footer"></footer>
+</div>
+
+<script>
+const state = { report: null, view: "auditor" };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const shortAddr = (a) => (a && a.length > 12 ? a.slice(0, 6) + "…" + a.slice(-4) : a || "");
+const txLink = (r, h) => `${r.explorer}/tx/${h}`;
+
+function render() {
+  const r = state.report;
+  if (!r) return;
+  const auditor = state.view === "auditor";
+  $("btn-auditor").setAttribute("aria-pressed", String(auditor));
+  $("btn-public").setAttribute("aria-pressed", String(!auditor));
+
+  $("subtitle").innerHTML = `Stellar ${esc(r.network)} · token <code>${esc(shortAddr(r.token))}</code> · auditor id ${esc(r.auditorId)} · ledger ${esc(r.startLedger)}+`;
+
+  const s = r.supply;
+  const clean = s.invariantOk && (!r.problems || r.problems.length === 0);
+  $("cards").innerHTML = `
+    <div class="card ${clean ? "good" : "bad"}">
+      <div class="k">Supply check</div>
+      <div class="v">${clean ? "PASS" : "FAIL"}</div>
+      <div class="d">holder balances = deposits − withdrawals${clean ? "" : " · see problems"}</div>
+    </div>
+    <div class="card"><div class="k">Deposited (public)</div><div class="v">${esc(s.deposited)}</div><div class="d">into the confidential pool</div></div>
+    <div class="card"><div class="k">Withdrawn (public)</div><div class="v">${esc(s.withdrawn)}</div><div class="d">back to public balances</div></div>
+    <div class="card"><div class="k">Confidential total</div><div class="v">${esc(s.confidentialTotal)}</div><div class="d">sum of ${r.accounts.length} decrypted balances</div></div>`;
+
+  const rows = r.accounts.map((a) => `
+    <tr>
+      <td>${a.name ? esc(a.name) : '<span class="sub">external</span>'}</td>
+      <td><code title="${esc(a.address)}">${esc(shortAddr(a.address))}</code></td>
+      <td class="num">${auditor ? esc(a.spendable) : "encrypted"}</td>
+      <td class="num">${auditor ? esc(a.receiving) : "encrypted"}</td>
+      <td class="num"><strong>${auditor ? esc(a.total) : "•••"}</strong></td>
+    </tr>`).join("");
+  $("balances").innerHTML = `<table>
+    <thead><tr><th>Holder</th><th>Address</th><th style="text-align:right">Spendable</th><th style="text-align:right">Receiving</th><th style="text-align:right">Total</th></tr></thead>
+    <tbody>${rows}</tbody></table>`;
+  $("balance-note").textContent = auditor
+    ? "Balances decrypted from on-chain events with the auditor key. No holder cooperation."
+    : "Without the auditor key, balances are Pedersen commitments: nobody can read them.";
+
+  const transfers = r.events.filter((e) => e.type === "transfer");
+  $("transfers").innerHTML = transfers.length ? `<table>
+    <thead><tr><th>Ledger</th><th>From</th><th>To</th><th style="text-align:right">Amount</th><th>Transaction</th></tr></thead>
+    <tbody>${transfers.map((e) => `
+      <tr>
+        <td class="mono">${esc(e.ledger)}</td>
+        <td><code>${esc(shortAddr(e.from))}</code></td>
+        <td><code>${esc(shortAddr(e.to))}</code></td>
+        <td class="num">${auditor ? esc(e.amount) : '<span class="hidden-amt">hidden</span>'}</td>
+        <td><a href="${esc(txLink(r, e.txHash))}" target="_blank" rel="noreferrer">${esc(e.txHash.slice(0, 10))}…</a></td>
+      </tr>`).join("")}</tbody></table>`
+    : '<p class="empty">No transfers yet. Run a payroll to fill this table.</p>';
+
+  const kv = [
+    ["Token", r.token], ["Allowlist policy", r.allowlist], ["Verifier", r.verifier],
+    ["Auditor registry", r.auditorRegistry], ["Network", r.network],
+  ];
+  $("deployment").innerHTML = kv.map(([k, v]) => `<dt>${esc(k)}</dt><dd><a href="${esc(r.explorer + "/contract/" + v)}" target="_blank" rel="noreferrer">${esc(v)}</a></dd>`).join("");
+
+  $("publicevents").innerHTML = `<table>
+    <thead><tr><th>Ledger</th><th>Event</th><th style="text-align:right">Amount</th></tr></thead>
+    <tbody>${r.events.map((e) => {
+      const badge = ["deposit", "withdraw"].includes(e.type) ? '<span class="badge pub">public</span>' : '<span class="badge">encrypted</span>';
+      const amt = ["deposit", "withdraw"].includes(e.type) ? esc(e.publicAmount) : (e.type === "transfer" ? "•••" : "—");
+      return `<tr><td class="mono">${esc(e.ledger)}</td><td>${esc(e.type)} ${badge}</td><td class="num">${amt}</td></tr>`;
+    }).join("")}</tbody></table>`;
+
+  $("footer").textContent = `Generated ${r.generatedAt} · re-run with: node src/cli.mjs report`;
+}
+
+$("btn-auditor").onclick = () => { state.view = "auditor"; render(); };
+$("btn-public").onclick = () => { state.view = "public"; render(); };
+
+async function loadReport() {
+  // Local server exposes /api/report; the static GitHub Pages copy ships report.json next to index.html.
+  for (const url of ["/api/report", "report.json"]) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      return await res.json();
+    } catch {
+      // try the next source
+    }
+  }
+  throw new Error("no report found");
+}
+
+loadReport().then((r) => {
+  if (r.error) { $("subtitle").textContent = r.error; $("cards").innerHTML = ""; return; }
+  state.report = r;
+  render();
+}).catch((e) => { $("subtitle").textContent = "failed to load report: " + e.message; });
+</script>
+</body>
+</html>

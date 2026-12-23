@@ -1,0 +1,149 @@
+{
+  "generatedAt": "2026-12-23T01:28:10.654Z",
+  "network": "testnet",
+  "token": "CABC3OUK4EVKCYEFV7XCR6MMAC24YM74KEDX57MGXARBXPBBPU3ZOOJZ",
+  "allowlist": "CBD5GSCSG6QS5MQKGI3FWMLVOHBE45U4MCXSD3TSQYLEX7T4BHQ6JE2F",
+  "verifier": "CBVXXHQ3XEA7774T7O46GHNKUWFIWRZOMVUO63IWKAEXALXTJABDVVOU",
+  "auditorRegistry": "CBUL5WWJA5D6MJF3RQ4C766NLEEFB2UUD3A4IUV3NGGOVYBTITNL5ARB",
+  "auditorId": 1,
+  "explorer": "https://stellar.expert/explorer/testnet",
+  "startLedger": 6378084,
+  "sources": {
+    "live": 11,
+    "snapshot": 0,
+    "snapshotCapturedAt": "2026-12-23T01:27:46.036Z"
+  },
+  "supply": {
+    "deposited": "100",
+    "withdrawn": "5",
+    "net": "95",
+    "confidentialTotal": "95",
+    "invariantOk": true,
+    "ok": true
+  },
+  "problems": [],
+  "accounts": [
+    {
+      "address": "GCEVZN4ESKIX7OI7KQZJSCNQSUFK2MSAPXTYNCEJJU2B3TBWU2IGCOMB",
+      "name": "alice",
+      "spendable": "65",
+      "receiving": "0",
+      "total": "65"
+    },
+    {
+      "address": "GBB5C6PT2SJNTJ3MF523AVPXTEDS3MCUCCQKHVRJKITZI6YQU7M7BGIP",
+      "name": "bob",
+      "spendable": "20",
+      "receiving": "0",
+      "total": "20"
+    },
+    {
+      "address": "GB5RQ4IUM4GADFGC5ORWMRIT5DRHN2FOP2F7AGH5LSYF3IHINX7O4QY5",
+      "name": "carol",
+      "spendable": "0",
+      "receiving": "10",
+      "total": "10"
+    }
+  ],
+  "events": [
+    {
+      "ledger": 6378089,
+      "type": "register",
+      "txHash": "a85dbfd7d2dd16a6835435fa751fda78177105e8ee6c69734e4275e9f5de115c",
+      "amount": null,
+      "publicAmount": null,
+      "account": "GCEVZN4ESKIX7OI7KQZJSCNQSUFK2MSAPXTYNCEJJU2B3TBWU2IGCOMB",
+      "auditorId": 1
+    },
+    {
+      "ledger": 6378192,
+      "type": "register",
+      "txHash": "dcd6e5ca942bf827c433d705aa1bd69399f7b4168e38e6c8a234d6a297215339",
+      "amount": null,
+      "publicAmount": null,
+      "account": "GBB5C6PT2SJNTJ3MF523AVPXTEDS3MCUCCQKHVRJKITZI6YQU7M7BGIP",
+      "auditorId": 1
+    },
+    {
+      "ledger": 6378196,
+      "type": "register",
+      "txHash": "f531b3388e130384e62ef4a129a22b3b67936aceb918664c821c1f285cd487c5",
+      "amount": null,
+      "publicAmount": null,
+      "account": "GB5RQ4IUM4GADFGC5ORWMRIT5DRHN2FOP2F7AGH5LSYF3IHINX7O4QY5",
+      "auditorId": 1
+    },
+    {
+      "ledger": 6378200,
+      "type": "deposit",
+      "txHash": "bf20c9315c730453f829471004cf44937f4cc0d5e07007d3c1053e6a9faf6481",
+      "amount": null,
+      "publicAmount": "100",
+      "from": "GCEVZN4ESKIX7OI7KQZJSCNQSUFK2MSAPXTYNCEJJU2B3TBWU2IGCOMB",
+      "to": "GCEVZN4ESKIX7OI7KQZJSCNQSUFK2MSAPXTYNCEJJU2B3TBWU2IGCOMB"
+    },
+    {
+      "ledger": 6378201,
+      "type": "merge",
+      "txHash": "b6b4137610c2fc2f0394638489f37bc76b1f8f1ce07718602ec801a5cc668f76",
+      "amount": null,
+      "publicAmount": null,
+      "account": "GCEVZN4ESKIX7OI7KQZJSCNQSUFK2MSAPXTYNCEJJU2B3TBWU2IGCOMB"
+    },
+    {
+      "ledger": 6378205,
+      "type": "transfer",
+      "txHash": "ec19c4a258d46716aaab1e3505c490400cf9d83179e7c80d679a5831ccfb5f73",
+      "amount": "25",
+      "publicAmount": null,
+      "from": "GCEVZN4ESKIX7OI7KQZJSCNQSUFK2MSAPXTYNCEJJU2B3TBWU2IGCOMB",
+      "to": "GBB5C6PT2SJNTJ3MF523AVPXTEDS3MCUCCQKHVRJKITZI6YQU7M7BGIP",
+      "channelsAgree": true
+    },
+    {
+      "ledger": 6378208,
+      "type": "transfer",
+      "txHash": "642494ab8cc14547a577c3091b2b839229e91123c56f63828097f23ea8f406ec",
+      "amount": "10",
+      "publicAmount": null,
+      "from": "GCEVZN4ESKIX7OI7KQZJSCNQSUFK2MSAPXTYNCEJJU2B3TBWU2IGCOMB",
+      "to": "GB5RQ4IUM4GADFGC5ORWMRIT5DRHN2FOP2F7AGH5LSYF3IHINX7O4QY5",
+      "channelsAgree": true
+    },
+    {
+      "ledger": 6378210,
+      "type": "merge",
+      "txHash": "bc2e374a12600d258c31b10d604b713d38e858baf2eb49bcfb765d4c8a6bed82",
+      "amount": null,
+      "publicAmount": null,
+      "account": "GBB5C6PT2SJNTJ3MF523AVPXTEDS3MCUCCQKHVRJKITZI6YQU7M7BGIP"
+    },
+    {
+      "ledger": 6378213,
+      "type": "withdraw",
+      "txHash": "67844780a036f87a19124337d66b71071265e581a64dcdaf37a9395777c22adc",
+      "amount": null,
+      "publicAmount": "5",
+      "from": "GBB5C6PT2SJNTJ3MF523AVPXTEDS3MCUCCQKHVRJKITZI6YQU7M7BGIP",
+      "to": "GBB5C6PT2SJNTJ3MF523AVPXTEDS3MCUCCQKHVRJKITZI6YQU7M7BGIP"
+    },
+    {
+      "ledger": 6378280,
+      "type": "frozen",
+      "txHash": "bdcfc4ecf4b4428cb8aa019670e588116565d586b22e8e85d76ad32737748003",
+      "amount": null,
+      "publicAmount": null,
+      "account": "GB5RQ4IUM4GADFGC5ORWMRIT5DRHN2FOP2F7AGH5LSYF3IHINX7O4QY5",
+      "note": "compliance event, balances unchanged"
+    },
+    {
+      "ledger": 6378283,
+      "type": "unfrozen",
+      "txHash": "d477d880657651c975a8cb5cd4e291648645fa5b7a8f6b0062bd7fc0ce1e1e42",
+      "amount": null,
+      "publicAmount": null,
+      "account": "GB5RQ4IUM4GADFGC5ORWMRIT5DRHN2FOP2F7AGH5LSYF3IHINX7O4QY5",
+      "note": "compliance event, balances unchanged"
+    }
+  ]
+}

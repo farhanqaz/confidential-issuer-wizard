@@ -175,7 +175,21 @@ function render() {
 $("btn-auditor").onclick = () => { state.view = "auditor"; render(); };
 $("btn-public").onclick = () => { state.view = "public"; render(); };
 
-fetch("/api/report").then((r) => r.json()).then((r) => {
+async function loadReport() {
+  // Local server exposes /api/report; the static GitHub Pages copy ships report.json next to index.html.
+  for (const url of ["/api/report", "report.json"]) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      return await res.json();
+    } catch {
+      // try the next source
+    }
+  }
+  throw new Error("no report found");
+}
+
+loadReport().then((r) => {
   if (r.error) { $("subtitle").textContent = r.error; $("cards").innerHTML = ""; return; }
   state.report = r;
   render();
