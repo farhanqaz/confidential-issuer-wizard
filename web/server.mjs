@@ -29,6 +29,17 @@ const server = createServer(async (req, res) => {
       res.end(body);
       return;
     }
+    if (url.pathname === "/api/disclosure") {
+      const candidates = [join(ROOT, "reports", "disclosure-latest.json"), join(ROOT, "docs", "disclosure.json")];
+      const file = candidates.find((p) => existsSync(p));
+      if (!file) {
+        res.writeHead(404, { "content-type": "application/json" }).end(JSON.stringify({ error: "no disclosure result yet" }));
+        return;
+      }
+      res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(await readFile(file));
+      return;
+    }
     const rel = url.pathname === "/" ? "/index.html" : url.pathname;
     const file = normalize(join(WEB_DIR, rel));
     const inside = relative(WEB_DIR, file);

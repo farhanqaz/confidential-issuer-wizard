@@ -129,6 +129,23 @@
   footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 26px; color: var(--muted); font-size: 12.5px; }
   footer code { background: var(--panel); border: 1px solid var(--line); padding: 2px 6px; border-radius: 6px; }
   .loading { color: var(--muted); }
+
+  /* selective disclosure */
+  .disc { margin-top: 14px; }
+  .disc .card-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 22px; padding-top: 2px; }
+  @media (max-width: 760px) { .disc .card-body { grid-template-columns: 1fr; gap: 14px; } }
+  .disc .claim { display: grid; gap: 12px; align-content: start; }
+  .disc .claim p { margin: 0; color: var(--ink-2); font-size: 13.5px; max-width: 46ch; }
+  .disc .fact { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .disc .fact .big { font-family: var(--mono); font-size: 30px; letter-spacing: -0.02em; }
+  .disc .fact .unit { color: var(--muted); font-size: 13px; }
+  .disc .meta { display: grid; gap: 6px; font-size: 12.5px; color: var(--muted); }
+  .disc .meta b { color: var(--ink-2); font-weight: 600; }
+  .disc ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .disc ol.steps li { display: flex; gap: 10px; align-items: flex-start; font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
+  .disc ol.steps .tick { flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); display: grid; place-items: center; margin-top: 1px; }
+  .disc ol.steps .tick svg { width: 9px; height: 9px; }
+  .disc .verified-pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent-ink); font-size: 11.5px; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; }
 </style>
 </head>
 <body>
@@ -218,6 +235,31 @@
       </section>
     </div>
   </div>
+
+  <section class="card disc" id="disclosure-card" hidden>
+    <div class="card-head">
+      <h2>Selective disclosure</h2>
+      <span class="hint">one payment proven to a third party · no auditor key</span>
+    </div>
+    <div class="card-body">
+      <div class="claim">
+        <span class="verified-pill" id="disc-pill">verified</span>
+        <div class="fact">
+          <span class="big" id="disc-amount">—</span>
+          <span class="unit">XLM · <span id="disc-role">—</span> side</span>
+        </div>
+        <p id="disc-lede">An issuer showed one transfer amount to a regulator using a single zero-knowledge proof. The bundle carries no key, no balance and no other transaction.</p>
+        <div class="meta">
+          <span>disclosing account <b class="mono" id="disc-account">—</b></span>
+          <span>counterparty <b class="mono" id="disc-counter">—</b></span>
+          <span>transaction <a class="tx mono" id="disc-tx" target="_blank" rel="noreferrer">—</a></span>
+        </div>
+      </div>
+      <div>
+        <ol class="steps" id="disc-steps"></ol>
+      </div>
+    </div>
+  </section>
 
   <footer>
     <span id="footer-left">loading…</span>
@@ -377,6 +419,32 @@ loadReport().then((r) => {
   state.report = r;
   render();
 }).catch((e) => { $("lede").textContent = "Failed to load report: " + e.message; });
+
+async function loadDisclosure() {
+  for (const url of ["/api/disclosure", "disclosure.json"]) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const d = await res.json();
+      if (d.error || !d.verified) return;
+      $("disclosure-card").hidden = false;
+      $("disc-pill").textContent = `verified · ${d.steps.length} checks`;
+      $("disc-amount").textContent = fmt(d.amount);
+      $("disc-role").textContent = d.role;
+      $("disc-account").textContent = shortAddr(d.disclosingAccount);
+      $("disc-account").title = d.disclosingAccount;
+      $("disc-counter").textContent = shortAddr(d.counterParty);
+      $("disc-tx").textContent = d.txHash.slice(0, 12) + "… ↗";
+      $("disc-tx").href = (state.report?.explorer ?? "https://stellar.expert/explorer/testnet") + "/tx/" + d.txHash;
+      const tick = '<span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></span>';
+      $("disc-steps").innerHTML = d.steps.map((s) => `<li>${tick}<span>${esc(s)}</span></li>`).join("");
+      return;
+    } catch {
+      // try the next source
+    }
+  }
+}
+loadDisclosure();
 </script>
 </body>
 </html>

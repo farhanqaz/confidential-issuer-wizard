@@ -132,6 +132,11 @@ export async function verifyCmd(bundleFile, { request, as, json = false }) {
     counterParty: res.role === "sender" ? res.event.to : res.event.from,
     steps: res.steps,
   };
+  // Keep the latest verification for the report page (no secrets in it, only the public result).
+  const { mkdirSync, writeFileSync } = await import("node:fs");
+  const { REPORTS_DIR } = await import("../lib/config.mjs");
+  mkdirSync(REPORTS_DIR, { recursive: true });
+  writeFileSync(join(REPORTS_DIR, "disclosure-latest.json"), JSON.stringify(result, null, 2) + "\n");
   if (json) {
     console.log(JSON.stringify(result, null, 2));
   } else {
