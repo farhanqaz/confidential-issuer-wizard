@@ -36,7 +36,7 @@ Open track (All BUIDLs). Built on Stellar testnet with Soroban and OpenZeppelin 
 ## Links
 
 - Repo: https://github.com/farhanqaz/confidential-issuer-wizard
-- Live demo: none hosted; local page via `npm run web` (http://localhost:4173)
+- Live demo: https://farhanqaz.github.io/confidential-issuer-wizard/ (static auditor report page; the same page also runs locally with `npm run web`)
 - Demo video: not recorded (optional)
 
 ## What is unfinished

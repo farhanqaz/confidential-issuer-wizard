@@ -36,6 +36,7 @@ Then update the files that pin the old sample names:
 - `scripts/verify-disclosure.sh`: replace the two bundle/request paths with the new files.
 - `scripts/verify.sh` / `scripts/demo.sh`: no change needed.
 - `README.md`, `SUBMISSION.md`: replace the contract addresses, the tx hashes table, the ledger in the prose, and any mention of the sample bundle names. The balances stay alice 65, bob 20, carol 10, total 95 if the demo amounts do not change.
+- Run `bash scripts/build-site.sh` so `docs/report.json` (the static GitHub Pages copy) points at the new token and balances, then commit `docs/`.
 
 Final checks before tagging the submission:
 

@@ -4,6 +4,8 @@ Issuer-side tooling for [OpenZeppelin Confidential Tokens](https://docs.openzepp
 
 Built for **Stellar Hacks: Full Orbit** (December 2026). Everything here runs on **testnet** and needs no real funds.
 
+Live report page: https://farhanqaz.github.io/confidential-issuer-wizard/ (static copy built from `docs/`, updated after every report run)
+
 ![Auditor report page](docs/report.png)
 
 ## What it does
