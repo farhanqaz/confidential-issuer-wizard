@@ -6,6 +6,8 @@ Built for **Stellar Hacks: Full Orbit** (December 2026). Everything here runs on
 
 Live report page: https://farhanqaz.github.io/confidential-issuer-wizard/ (static copy built from `docs/`, updated after every report run)
 
+Walkthrough video (47s, silent captions, `docs/demo.mp4`): payroll commands with real tx hashes, the report page, the selective-disclosure checks, and the verify output.
+
 ![Auditor report page](docs/report.png)
 
 ## What it does
@@ -33,6 +35,10 @@ The OpenZeppelin v0.8.0 library gives you the contracts and a TypeScript SDK. Wh
 ### Who this is for
 
 Issuers bringing real-world assets on-chain on Stellar: tokenized funds, treasuries, private credit. They need balances hidden from the public ledger, and they need a regulator or auditor to still be able to see everything. Today that means wiring an OpenZeppelin confidential token suite by hand from a CLI checklist. This wizard turns that into a short set of commands, then produces the one artifact a compliance officer actually asks for, an auditor report that a third party can regenerate from chain events and a view key.
+
+### A concrete use: fund distribution
+
+A tokenized treasury fund with a few thousand holders pays a quarterly distribution. The top-up into the confidential pool is public, investor cash-outs are public, and every payment in between is encrypted. The fund's auditor rebuilds the books with `report` and checks them against the public supply. A regulator who asks about one investor gets a `disclose` bundle for that single payment. The issuer runs each payout batch from the CLI, one proof per recipient.
 
 ### Why this is not just a wallet
 
