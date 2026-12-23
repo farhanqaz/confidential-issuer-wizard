@@ -6,7 +6,7 @@ Built for **Stellar Hacks: Full Orbit** (December 2026). Everything here runs on
 
 Live report page: https://farhanqaz.github.io/confidential-issuer-wizard/ (static copy built from `docs/`, updated after every report run)
 
-Demo video (54s, narrated): https://github.com/farhanqaz/confidential-issuer-wizard/raw/master/docs/demo.mp4
+Demo video (52s, narrated): https://github.com/farhanqaz/confidential-issuer-wizard/raw/master/docs/demo.mp4
 
 ![Auditor report page](docs/report.png)
 
