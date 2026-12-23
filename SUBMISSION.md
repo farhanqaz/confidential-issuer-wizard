@@ -27,7 +27,7 @@ The report is the piece nobody else ships. It reads only public chain events and
 
 Then selective disclosure, the part that matters for anyone who is not the auditor of record. A regulator generates a request (a public key and a nonce). A holder answers about one transfer and gets back a bundle: a zero-knowledge proof, the event reference, and a ciphertext sealed under the regulator's key. The regulator verifies it against chain state and reads one amount. No auditor key, no balance, no other transaction. Tampered proofs and wrong-request bundles are rejected. Both sender-side and recipient-side proofs work, all on the same testnet deployment.
 
-Everything is live on testnet. Token CABC3OUK4EVKCYEFV7XCR6MMAC24YM74KEDX57MGXARBXPBBPU3ZOOJZ, with alice depositing 100 XLM, paying bob 25 and carol 10 privately, bob withdrawing 5, and the issuer freezing and unfreezing carol. Transaction hashes are in the README, plus a committed sample disclosure bundle for the 25 XLM payment. `npm run verify`, `npm run verify:disclosure` and `npm test` reproduce every claim from a fresh clone, no wallet or admin key needed.
+Everything is live on testnet: a demo token with alice depositing 100 XLM, paying bob 25 and carol 10 privately, bob withdrawing 5, the issuer freezing and unfreezing carol, and two committed selective-disclosure bundles for the 25 XLM payment. Contract addresses and transaction hashes are in the README (kept there so they stay current). `npm run verify`, `npm run verify:disclosure` and `npm test` reproduce every claim from a fresh clone, no wallet or admin key needed.
 
 ## Track
 
