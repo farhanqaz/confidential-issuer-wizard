@@ -4,3 +4,5 @@ reports/report.json
 reports/payroll-latest.json
 *.log
 .DS_Store
+reports/report.md
+reports/disclosure-latest.json
